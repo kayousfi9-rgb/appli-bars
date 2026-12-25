@@ -1,54 +1,51 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe } from "../../../lib/stripe";
-import { supabase } from "../../../lib/supabase";
+import { signalerProbleme } from "../../../lib/alertes";
+import { barDuGerant, utilisateurDepuisRequete } from "../../../lib/authRoutes";
+import { ADRESSE_SITE, stripe } from "../../../lib/stripe";
+import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
+// « Relier mon compte bancaire » : crée le compte Stripe du lieu (une seule fois),
+// puis renvoie l'adresse du formulaire Stripe à remplir.
 export async function POST(request: NextRequest) {
+  const utilisateur = await utilisateurDepuisRequete(request);
+  if (!utilisateur) return NextResponse.json({ erreur: "Tu n'es plus connecté." }, { status: 401 });
+  // Le lieu vient du compte connecté, jamais du navigateur
+  const lieu = await barDuGerant(utilisateur.id);
+  if (!lieu) return NextResponse.json({ erreur: "Aucun lieu n'est rattaché à ce compte." }, { status: 403 });
+
   try {
-    const { barId } = await request.json();
-
-    if (!barId) {
-      return NextResponse.json({ erreur: "barId manquant" }, { status: 400 });
-    }
-
-    const { data: bar, error: erreurBar } = await supabase
+    const { data: bar, error } = await supabaseAdmin
       .from("bars")
-      .select("id, nom, stripe_account_id")
-      .eq("id", barId)
+      .select("stripe_account_id")
+      .eq("id", lieu.id)
       .single();
+    if (error) throw new Error("Lecture du lieu : " + error.message);
 
-    if (erreurBar || !bar) {
-      return NextResponse.json(
-        { erreur: "Bar introuvable" + (erreurBar ? " (" + erreurBar.message + ")" : "") },
-        { status: 404 }
+    let compte = bar.stripe_account_id as string | null;
+    if (!compte || !compte.startsWith("acct_") || compte.startsWith("acct_test_fictif")) {
+      const nouveau = await stripe.accounts.create(
+        { type: "standard", country: "FR", metadata: { bar_id: lieu.id } },
+        { idempotencyKey: "compte-lieu-" + lieu.id }
       );
+      compte = nouveau.id;
+      const { error: erreurMaj } = await supabaseAdmin
+        .from("bars")
+        .update({ stripe_account_id: compte, stripe_onboarding_complete: false })
+        .eq("id", lieu.id);
+      if (erreurMaj) throw new Error("Enregistrement du compte : " + erreurMaj.message);
     }
 
-    // Si NEXT_PUBLIC_SITE_URL n'est pas défini dans .env.local, on prend l'adresse du site en cours.
-    const base = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
-
-    let accountId = bar.stripe_account_id;
-
-    if (!accountId) {
-      const account = await stripe.accounts.create({
-        type: "standard",
-      });
-      accountId = account.id;
-
-      await supabase.from("bars").update({ stripe_account_id: accountId }).eq("id", barId);
-    }
-
-    const lienOnboarding = await stripe.accountLinks.create({
-      account: accountId,
-      refresh_url: base + "/gerant?stripe=retry",
-      return_url: base + "/gerant?stripe=retour",
+    const lien = await stripe.accountLinks.create({
+      account: compte,
+      refresh_url: ADRESSE_SITE + "/gerant",
+      return_url: ADRESSE_SITE + "/gerant",
       type: "account_onboarding",
     });
-
-    return NextResponse.json({ url: lienOnboarding.url });
+    return NextResponse.json({ url: lien.url });
   } catch (erreur) {
-    // On renvoie toujours du JSON, avec le vrai message de Stripe ou du serveur.
-    const message = erreur instanceof Error ? erreur.message : "Erreur inconnue";
-    console.error("creer-compte-connect :", message);
-    return NextResponse.json({ erreur: message }, { status: 500 });
+    const message = erreur instanceof Error ? erreur.message : "erreur inconnue";
+    console.error("Stripe, relier un compte :", message);
+    await signalerProbleme("Stripe : relier un compte impossible", { lieu: lieu.id, message });
+    return NextResponse.json({ erreur: "Stripe a répondu : " + message }, { status: 502 });
   }
 }

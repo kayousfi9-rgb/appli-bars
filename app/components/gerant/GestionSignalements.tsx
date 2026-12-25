@@ -103,7 +103,7 @@ export default function GestionSignalements() {
       setMessage({ ok: false, texte: "Tu n'es plus connecté." });
       return;
     }
-    const reponse = await fetch("/api/stripe/rembourser", {
+    const reponse = await fetch("/api/stripe/remboursement", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + jeton },
       body: JSON.stringify({ signalementId: id, decision, reponse: reponses[id] ?? "" }),
