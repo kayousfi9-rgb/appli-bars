@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
   const prixEnCentimes = Math.round(offre.prix_reduit * 100);
 
-  const commissionEnCentimes = Math.round(prixEnCentimes * 0.10);
+  const commissionEnCentimes = Math.round(prixEnCentimes * 0.05);
 
   const nomAffiche = offre.categorie === "plat" ? offre.nom_plat : offre.produit;
 
