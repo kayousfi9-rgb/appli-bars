@@ -126,7 +126,7 @@ export default function MesCommandes() {
 
   }, [aRecuperer, charger]);
 
-  if (connecte === null) return <p className="text-gray-500">Chargement…</p>;
+  if (connecte === null) return <p className="text-[var(--hv-texte-doux)]">Chargement…</p>;
 
   if (!connecte) {
 
@@ -160,7 +160,7 @@ export default function MesCommandes() {
 
       {commandes.length === 0 && (
 
-        <p className="text-sm text-gray-500">{"Tu n'as pas encore de commande."}</p>
+        <p className="text-sm text-[var(--hv-texte-doux)]">{"Tu n'as pas encore de commande."}</p>
 
       )}
 
@@ -172,7 +172,7 @@ export default function MesCommandes() {
 
         return (
 
-          <div key={c.id} className="rounded-xl border border-gray-200 bg-white p-4">
+          <div key={c.id} className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-4">
 
             <div className="flex items-start justify-between gap-3">
 
@@ -180,9 +180,9 @@ export default function MesCommandes() {
 
                 <h2 className="text-lg font-semibold">{nomOffre(c.offres)}</h2>
 
-                <p className="text-sm text-gray-600">{bar?.nom ?? "Bar"}</p>
+                <p className="text-sm text-[var(--hv-texte-doux)]">{bar?.nom ?? "Lieu"}</p>
 
-                <p className="text-sm text-gray-600">{formaterEuros(c.prix_paye)}</p>
+                <p className="text-sm text-[var(--hv-texte-doux)]">{formaterEuros(c.prix_paye)}</p>
 
               </div>
 
@@ -224,7 +224,7 @@ export default function MesCommandes() {
 
                 </p>
 
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-[var(--hv-texte-doux)]">
 
                   {"Montre ce QR code au comptoir. Code : "}
 
@@ -240,7 +240,7 @@ export default function MesCommandes() {
 
               <p className="mt-3 text-sm text-green-700">
 
-                {"Récupérée le " + formaterDateHeure(c.recuperee_le) + ". Santé !"}
+                {"Récupérée le " + formaterDateHeure(c.recuperee_le) + ". Profite bien !"}
 
               </p>
 
@@ -248,7 +248,7 @@ export default function MesCommandes() {
 
             {statut === "expiree" && (
 
-              <p className="mt-3 text-sm text-orange-700">
+              <p className="mt-3 text-sm text-[var(--hv-tomate)]">
 
                 {"Cette commande n'a pas été récupérée à temps (limite : " +
 

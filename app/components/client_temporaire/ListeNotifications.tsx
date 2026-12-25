@@ -114,7 +114,7 @@ export default function ListeNotifications() {
 
   }
 
-  if (!pret) return <p className="text-gray-500">Chargement…</p>;
+  if (!pret) return <p className="text-[var(--hv-texte-doux)]">Chargement…</p>;
 
   if (!idClient) return null;
 
@@ -134,7 +134,7 @@ export default function ListeNotifications() {
 
             onClick={toutEffacer}
 
-            className="rounded-full border border-gray-300 px-3 py-1 text-xs"
+            className="rounded-full border border-[var(--hv-bord)] px-3 py-1 text-xs"
 
           >
 
@@ -150,7 +150,7 @@ export default function ListeNotifications() {
 
       {notifications.length === 0 ? (
 
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-[var(--hv-texte-doux)]">
 
           {"Aucune notification pour l'instant. Règle tes préférences au-dessus pour être prévenu des nouvelles offres."}
 
@@ -168,7 +168,7 @@ export default function ListeNotifications() {
 
                 href={n.lien || "/"}
 
-                className="flex gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm"
+                className="flex gap-3 rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3 text-sm"
 
               >
 
@@ -176,7 +176,7 @@ export default function ListeNotifications() {
 
                   className={
 
-                    "mt-1.5 h-2 w-2 shrink-0 rounded-full " + (n.lue ? "bg-transparent" : "bg-rose-600")
+                    "mt-1.5 h-2 w-2 shrink-0 rounded-full " + (n.lue ? "bg-transparent" : "bg-[var(--hv-bouton-fond)]")
 
                   }
 
@@ -186,9 +186,9 @@ export default function ListeNotifications() {
 
                   <strong className="block">{n.titre}</strong>
 
-                  <span className="block text-gray-700">{n.texte}</span>
+                  <span className="block text-[var(--hv-texte-doux)]">{n.texte}</span>
 
-                  <span className="mt-1 block text-xs text-gray-500">{formaterDateHeure(n.cree_le)}</span>
+                  <span className="mt-1 block text-xs text-[var(--hv-texte-doux)]">{formaterDateHeure(n.cree_le)}</span>
 
                 </span>
 

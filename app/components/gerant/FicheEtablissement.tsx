@@ -1,14 +1,14 @@
 "use client";
 
-
 import { useEffect, useState, type ChangeEvent } from "react";
-import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import { chargerMonEtablissement, type MonEtablissement } from "../../lib/equipe";
 import { FAMILLES, type Famille } from "../../lib/familles";
+import { LICENCES } from "../../lib/licence";
+import { lireInstagram } from "../../lib/instagram";
 import type { Creneau, HorairesSemaine, JourSemaine } from "../../lib/horaires";
-import LiensGerant from "./liensgerant";
-
+import CadrePage from "../CadrePage";
+import LiensGerant from "./LiensGerant";
 
 const JOURS: { id: JourSemaine; nom: string }[] = [
   { id: "lun", nom: "Lundi" },
@@ -20,40 +20,29 @@ const JOURS: { id: JourSemaine; nom: string }[] = [
   { id: "dim", nom: "Dimanche" },
 ];
 
-
-const LICENCES = [
-  { id: "licence_3", texte: "Licence III (bière, vin, cidre…)" },
-  { id: "licence_4", texte: "Licence IV (tous les alcools)" },
-  { id: "petite_licence_restaurant", texte: "Petite licence restaurant" },
-  { id: "licence_restaurant", texte: "Licence restaurant" },
-  { id: "licence_emporter", texte: "Licence à emporter" },
-];
-
-
 const TAILLE_MAX_PHOTO = 3 * 1024 * 1024; // 3 Mo
-const CHAMP = "w-full rounded-lg border border-[#E7DDC8] bg-white px-3 py-2 text-base text-[#14193C]";
-
+const CHAMP = "w-full rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-fond)] px-3 py-2 text-base text-[var(--hv-texte)]";
 
 type LigneBar = {
   categorie_etab: Famille;
   etiquette: string | null;
+  instagram: string | null;
   photo_url: string | null;
   horaires_semaine: HorairesSemaine | null;
   licence_alcool_type: string | null;
   licence_alcool_verifiee: boolean;
 };
 
-
 type Etat =
   | { statut: "chargement" }
   | { statut: "interdit"; message: string }
   | { statut: "pret"; bar: MonEtablissement };
 
-
 export default function FicheEtablissement() {
   const [etat, setEtat] = useState<Etat>({ statut: "chargement" });
   const [famille, setFamille] = useState<Famille>("manger_boire");
   const [etiquette, setEtiquette] = useState("");
+  const [instagram, setInstagram] = useState("");
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [horaires, setHoraires] = useState<HorairesSemaine>({});
   const [licenceType, setLicenceType] = useState("");
@@ -63,7 +52,6 @@ export default function FicheEtablissement() {
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [messageLicence, setMessageLicence] = useState<{ ok: boolean; texte: string } | null>(null);
   const [envoi, setEnvoi] = useState(false);
-
 
   useEffect(() => {
     (async () => {
@@ -78,13 +66,14 @@ export default function FicheEtablissement() {
       }
       const { data } = await supabase
         .from("bars")
-        .select("categorie_etab, etiquette, photo_url, horaires_semaine, licence_alcool_type, licence_alcool_verifiee")
+        .select("categorie_etab, etiquette, instagram, photo_url, horaires_semaine, licence_alcool_type, licence_alcool_verifiee")
         .eq("id", bar.id)
         .limit(1);
       const ligne = (data?.[0] ?? null) as LigneBar | null;
       if (ligne) {
         setFamille(ligne.categorie_etab ?? "manger_boire");
         setEtiquette(ligne.etiquette ?? "");
+        setInstagram(ligne.instagram ?? "");
         setPhotoUrl(ligne.photo_url);
         setHoraires(ligne.horaires_semaine ?? {});
         setLicenceType(ligne.licence_alcool_type ?? "");
@@ -95,16 +84,13 @@ export default function FicheEtablissement() {
     })();
   }, []);
 
-
   function creneauxDuJour(jour: JourSemaine): Creneau[] {
     return horaires[jour] ?? [];
   }
 
-
   function changerCreneaux(jour: JourSemaine, creneaux: Creneau[]) {
     setHoraires((avant) => ({ ...avant, [jour]: creneaux }));
   }
-
 
   async function envoyerPhoto(e: ChangeEvent<HTMLInputElement>) {
     if (etat.statut !== "pret") return;
@@ -131,9 +117,13 @@ export default function FicheEtablissement() {
     setMessage({ ok: true, texte: "Photo envoyée. Pense à enregistrer la fiche." });
   }
 
-
   async function enregistrer() {
     setMessage(null);
+    const lienInstagram = lireInstagram(instagram);
+    if (lienInstagram === undefined) {
+      setMessage({ ok: false, texte: "Ce compte Instagram n'est pas reconnu. Écris @nomducompte ou colle l'adresse de la page." });
+      return;
+    }
     setEnvoi(true);
     // on retire les jours sans créneau : ils comptent comme « fermé »
     const propres: HorairesSemaine = {};
@@ -147,7 +137,12 @@ export default function FicheEtablissement() {
       p_photo_url: photoUrl,
       p_horaires: propres,
     });
+    const { error: erreurInstagram } = await supabase.rpc("maj_instagram", { p_instagram: lienInstagram });
     setEnvoi(false);
+    if (erreurInstagram) {
+      setMessage({ ok: false, texte: "Le lien Instagram n'a pas été enregistré : " + erreurInstagram.message });
+      return;
+    }
     if (error) {
       setMessage({ ok: false, texte: "Enregistrement impossible : " + error.message });
       return;
@@ -159,7 +154,6 @@ export default function FicheEtablissement() {
         : { ok: false, texte: "Enregistrement refusé (" + (resultat ?? "erreur") + ")." }
     );
   }
-
 
   async function envoyerLicence() {
     setMessageLicence(null);
@@ -189,26 +183,18 @@ export default function FicheEtablissement() {
     setMessageLicence({ ok: true, texte: "Licence envoyée. Elle sera vérifiée par l'équipe Happyvo avant que tu puisses publier de l'alcool." });
   }
 
-
   return (
-    <main className="mx-auto min-h-screen max-w-2xl bg-white p-4 pb-16 text-[#14193C]">
-      <Link href="/gerant" className="text-sm font-semibold text-[#007F77] underline">
-        ← Retour à mon espace
-      </Link>
-      <h1 className="mt-3 text-2xl font-extrabold">Mon lieu</h1>
+    <CadrePage titre="Mon lieu" large>
       <LiensGerant />
-
 
       {etat.statut === "chargement" && <p className="mt-4 text-sm">Chargement…</p>}
       {etat.statut === "interdit" && (
-        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">{etat.message}</p>
+        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-sm">{etat.message}</p>
       )}
-
 
       {etat.statut === "pret" && (
         <div className="mt-4 space-y-6">
-          <p className="text-sm text-[#5B607E]">{etat.bar.nom}</p>
-
+          <p className="text-sm text-[var(--hv-texte-doux)]">{etat.bar.nom}</p>
 
           <section className="space-y-3">
             <h2 className="text-xl font-bold">Famille et étiquette</h2>
@@ -218,9 +204,9 @@ export default function FicheEtablissement() {
                   key={f.id}
                   type="button"
                   onClick={() => setFamille(f.id)}
-                  className={"rounded-full border px-4 py-2 text-sm font-semibold " + (famille === f.id ? "border-[#007F77] bg-[#007F77] text-white" : "border-[#E7DDC8] bg-white")}
+                  className={"rounded-full border px-4 py-2 text-sm font-semibold " + (famille === f.id ? "border-[var(--hv-accent)] bg-[var(--hv-bouton-fond)] text-[var(--hv-bouton-texte)]" : "border-[var(--hv-bord)] bg-[var(--hv-carte)]")}
                 >
-                  {f.emoji + " " + f.libelle}
+                  {f.libelle}
                 </button>
               ))}
             </div>
@@ -234,8 +220,22 @@ export default function FicheEtablissement() {
                 placeholder="bar, boulangerie, laser game, padel, théâtre…"
               />
             </label>
+            <label className="block text-sm font-semibold">
+              Instagram (facultatif)
+              <input
+                className={CHAMP + " mt-1 font-normal"}
+                maxLength={120}
+                value={instagram}
+                onChange={(e) => setInstagram(e.target.value)}
+                placeholder="@nomducompte"
+                autoCapitalize="off"
+                spellCheck={false}
+              />
+              <span className="mt-1 block text-xs font-normal text-[var(--hv-texte-doux)]">
+                Si tu le remplis, un bouton Instagram apparaît sur ta fiche. Vide, il n'y a pas de bouton.
+              </span>
+            </label>
           </section>
-
 
           <section className="space-y-3">
             <h2 className="text-xl font-bold">Photo</h2>
@@ -244,30 +244,29 @@ export default function FicheEtablissement() {
               <img src={photoUrl} alt="Photo du lieu" className="h-40 w-full rounded-xl object-cover" />
             )}
             <input type="file" accept="image/*" onChange={envoyerPhoto} className="block w-full text-sm" />
-            <p className="text-xs text-[#5B607E]">Image de 3 Mo maximum.</p>
+            <p className="text-xs text-[var(--hv-texte-doux)]">Image de 3 Mo maximum.</p>
           </section>
-
 
           <section className="space-y-3">
             <h2 className="text-xl font-bold">Horaires d'ouverture</h2>
-            <p className="text-sm text-[#5B607E]">
+            <p className="text-sm text-[var(--hv-texte-doux)]">
               Un jour sans horaire est affiché « fermé ». Pour passer après minuit, mets par exemple 18:00 → 02:00.
             </p>
             {JOURS.map((j) => {
               const creneaux = creneauxDuJour(j.id);
               return (
-                <div key={j.id} className="rounded-xl border border-[#E7DDC8] bg-[#FFF4E2] p-3">
+                <div key={j.id} className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3">
                   <div className="flex items-center justify-between">
                     <p className="font-bold">{j.nom}</p>
                     <button
                       type="button"
                       onClick={() => changerCreneaux(j.id, [...creneaux, ["12:00", "22:00"]])}
-                      className="rounded-full border border-[#007F77] px-3 py-1 text-sm font-semibold text-[#007F77]"
+                      className="rounded-full border border-[var(--hv-accent)] px-3 py-1 text-sm font-semibold text-[var(--hv-accent)]"
                     >
                       + Ajouter un créneau
                     </button>
                   </div>
-                  {creneaux.length === 0 && <p className="mt-1 text-sm text-[#5B607E]">Fermé</p>}
+                  {creneaux.length === 0 && <p className="mt-1 text-sm text-[var(--hv-texte-doux)]">Fermé</p>}
                   {creneaux.map((c, i) => (
                     <div key={i} className="mt-2 flex items-center gap-2">
                       <input
@@ -287,7 +286,7 @@ export default function FicheEtablissement() {
                         type="button"
                         aria-label="Supprimer ce créneau"
                         onClick={() => changerCreneaux(j.id, creneaux.filter((_, k) => k !== i))}
-                        className="rounded-full border border-[#E2372D] px-3 py-1 text-[#E2372D]"
+                        className="rounded-full border border-[var(--hv-tomate)] px-3 py-1 text-[var(--hv-tomate)]"
                       >
                         ✕
                       </button>
@@ -298,13 +297,12 @@ export default function FicheEtablissement() {
             })}
           </section>
 
-
           <div>
             <button
               type="button"
               onClick={enregistrer}
               disabled={envoi}
-              className="w-full rounded-full bg-[#007F77] px-4 py-3 text-base font-bold text-white disabled:opacity-60"
+              className="w-full rounded-full bg-[var(--hv-bouton-fond)] px-4 py-3 text-base font-bold text-[var(--hv-bouton-texte)] disabled:opacity-60"
             >
               {envoi ? "Enregistrement…" : "Enregistrer la fiche"}
             </button>
@@ -313,18 +311,17 @@ export default function FicheEtablissement() {
             )}
           </div>
 
-
-          <section className="space-y-3 rounded-2xl border border-[#E7DDC8] p-3">
+          <section id="licence" className="scroll-mt-16 space-y-3 rounded-2xl border border-[var(--hv-bord)] p-3">
             <h2 className="text-xl font-bold">Licence d'alcool</h2>
-            <p className="text-sm text-[#5B607E]">
+            <p className="text-sm text-[var(--hv-texte-doux)]">
               Pour publier une boisson alcoolisée, ta licence doit être déclarée puis vérifiée. Sans alcool, tu n'en as pas besoin.
             </p>
             <p className="text-sm font-semibold">
               {licenceVerifiee
-                ? "✅ Licence vérifiée : tu peux publier de l'alcool."
+                ? "Compte avec licence : tu peux publier de l'alcool."
                 : licenceEnvoyee
-                  ? "⏳ Licence envoyée, en attente de vérification."
-                  : "Aucune licence déclarée."}
+                  ? "Licence en cours de vérification. En attendant : plats, boissons sans alcool, sport et loisirs."
+                  : "Compte sans licence : plats, boissons sans alcool, sport et loisirs."}
             </p>
             <label className="block text-sm font-semibold">
               Type de licence
@@ -339,16 +336,16 @@ export default function FicheEtablissement() {
               Numéro de licence
               <input className={CHAMP + " mt-1 font-normal"} maxLength={40} value={licenceNumero} onChange={(e) => setLicenceNumero(e.target.value)} />
             </label>
-            <button type="button" onClick={envoyerLicence} className="w-full rounded-full border border-[#007F77] px-4 py-2 font-bold text-[#007F77]">
+            <button type="button" onClick={envoyerLicence} className="w-full rounded-full border border-[var(--hv-accent)] px-4 py-2 font-bold text-[var(--hv-accent)]">
               Envoyer ma licence
             </button>
-            <p className="text-xs text-[#5B607E]">Envoyer une nouvelle licence remet la vérification à zéro.</p>
+            <p className="text-xs text-[var(--hv-texte-doux)]">Envoyer une nouvelle licence remet la vérification à zéro.</p>
             {messageLicence && (
               <p className={"rounded-lg p-2 text-sm " + (messageLicence.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700")}>{messageLicence.texte}</p>
             )}
           </section>
         </div>
       )}
-    </main>
+    </CadrePage>
   );
 }

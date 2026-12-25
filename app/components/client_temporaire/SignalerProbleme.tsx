@@ -1,11 +1,9 @@
 "use client";
 
-
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { formaterEuros } from "../../lib/commandes";
 import { nomOffreLiee, premierLie, type Lie, type OffreLiee } from "../../lib/equipe";
-
 
 type CommandeRecente = {
   id: string;
@@ -17,9 +15,7 @@ type CommandeRecente = {
   bars: Lie<{ nom: string }>;
 };
 
-
 type SignalementClient = { commande_id: string; statut: "ouvert" | "rembourse" | "refuse"; reponse: string | null };
-
 
 const MOTIFS = [
   { id: "non_servi", texte: "Je n'ai pas été servi" },
@@ -28,9 +24,7 @@ const MOTIFS = [
   { id: "autre", texte: "Autre problème" },
 ];
 
-
 const ETATS = { ouvert: "En cours d'examen", rembourse: "Remboursé", refuse: "Refusé" };
-
 
 function dateHeure(iso: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -42,7 +36,6 @@ function dateHeure(iso: string): string {
   }).format(new Date(iso));
 }
 
-
 export default function SignalerProbleme() {
   const [pret, setPret] = useState(false);
   const [connecte, setConnecte] = useState(false);
@@ -53,7 +46,6 @@ export default function SignalerProbleme() {
   const [details, setDetails] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
-
 
   const charger = useCallback(async () => {
     const { data: session } = await supabase.auth.getSession();
@@ -72,7 +64,6 @@ export default function SignalerProbleme() {
       .limit(20);
     setCommandes((data ?? []) as unknown as CommandeRecente[]);
 
-
     const { data: sigs } = await supabase.from("signalements").select("commande_id, statut, reponse");
     const table: Record<string, SignalementClient> = {};
     for (const s of (sigs ?? []) as SignalementClient[]) table[s.commande_id] = s;
@@ -80,11 +71,9 @@ export default function SignalerProbleme() {
     setPret(true);
   }, []);
 
-
   useEffect(() => {
     charger();
   }, [charger]);
-
 
   async function envoyer(e: FormEvent, commandeId: string) {
     e.preventDefault();
@@ -113,46 +102,39 @@ export default function SignalerProbleme() {
     charger();
   }
 
-
   if (!pret) return <p className="text-sm">Chargement…</p>;
-
 
   if (!connecte) {
     return (
-      <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
+      <p className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-sm">
         Connecte-toi d'abord à ton compte client, puis reviens sur cette page.
       </p>
     );
   }
 
-
   return (
     <div className="space-y-3">
-      <p className="text-sm text-[#5B607E]">
+      <p className="text-sm text-[var(--hv-texte-doux)]">
         Un problème avec une commande des 7 derniers jours ? Signale-le : le gérant examine ta demande et peut te rembourser.
       </p>
-
 
       {message && (
         <p className={"rounded-lg p-2 text-sm " + (message.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700")}>{message.texte}</p>
       )}
 
-
       {commandes.length === 0 && (
-        <p className="rounded-xl border border-[#E7DDC8] bg-[#FFF4E2] p-3 text-sm">Aucune commande dans les 7 derniers jours.</p>
+        <p className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3 text-sm">Aucune commande dans les 7 derniers jours.</p>
       )}
-
 
       {commandes.map((c) => {
         const sig = signalements[c.id];
         return (
-          <div key={c.id} className="rounded-xl border border-[#E7DDC8] bg-[#FFF4E2] p-3">
+          <div key={c.id} className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3">
             <p className="font-bold">{nomOffreLiee(c.offres)}</p>
             <p className="text-sm">
               {(premierLie(c.bars)?.nom ?? "") + " · " + formaterEuros(c.prix_paye) + " · " + dateHeure(c.created_at)}
             </p>
-            {c.rembourse_le && <p className="text-sm font-semibold text-[#007F77]">Commande remboursée</p>}
-
+            {c.rembourse_le && <p className="text-sm font-semibold text-[var(--hv-accent)]">Commande remboursée</p>}
 
             {sig ? (
               <p className="mt-2 text-sm">
@@ -164,7 +146,7 @@ export default function SignalerProbleme() {
                 <label className="block text-sm font-semibold">
                   Que s'est-il passé ?
                   <select
-                    className="mt-1 w-full rounded-lg border border-[#E7DDC8] bg-white px-3 py-2 text-base font-normal"
+                    className="mt-1 w-full rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-carte)] px-3 py-2 text-base font-normal"
                     value={motif}
                     onChange={(e) => setMotif(e.target.value)}
                   >
@@ -176,7 +158,7 @@ export default function SignalerProbleme() {
                 <label className="block text-sm font-semibold">
                   Détails (facultatif)
                   <textarea
-                    className="mt-1 w-full rounded-lg border border-[#E7DDC8] bg-white px-3 py-2 text-base font-normal"
+                    className="mt-1 w-full rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-carte)] px-3 py-2 text-base font-normal"
                     rows={3}
                     maxLength={500}
                     value={details}
@@ -184,10 +166,10 @@ export default function SignalerProbleme() {
                   />
                 </label>
                 <div className="flex gap-2">
-                  <button type="submit" disabled={envoi} className="flex-1 rounded-full bg-[#007F77] px-4 py-2 font-bold text-white disabled:opacity-60">
+                  <button type="submit" disabled={envoi} className="flex-1 rounded-full bg-[var(--hv-bouton-fond)] px-4 py-2 font-bold text-[var(--hv-bouton-texte)] disabled:opacity-60">
                     {envoi ? "Envoi…" : "Envoyer"}
                   </button>
-                  <button type="button" onClick={() => setOuverte(null)} className="rounded-full border border-gray-400 px-4 py-2">
+                  <button type="button" onClick={() => setOuverte(null)} className="rounded-full border border-[var(--hv-bord)] px-4 py-2">
                     Annuler
                   </button>
                 </div>
@@ -199,7 +181,7 @@ export default function SignalerProbleme() {
                   setMessage(null);
                   setOuverte(c.id);
                 }}
-                className="mt-2 rounded-full border border-[#007F77] px-3 py-1 text-sm font-semibold text-[#007F77]"
+                className="mt-2 rounded-full border border-[var(--hv-accent)] px-3 py-1 text-sm font-semibold text-[var(--hv-accent)]"
               >
                 Signaler un problème
               </button>

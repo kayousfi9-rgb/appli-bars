@@ -1,14 +1,11 @@
 "use client";
 
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { formaterEuros } from "../../lib/commandes";
 import { nomOffreLiee, type Lie, type OffreLiee } from "../../lib/equipe";
 
-
 type Props = { barId: string };
-
 
 type LigneCommande = {
   id: string;
@@ -18,9 +15,7 @@ type LigneCommande = {
   offres: Lie<OffreLiee>;
 };
 
-
 const COLONNES = "id, prix_paye, created_at, expire_le, offres(produit, nom_plat, categorie)";
-
 
 function heure(iso: string | null): string {
   if (!iso) return "";
@@ -29,14 +24,12 @@ function heure(iso: string | null): string {
   );
 }
 
-
 export default function AlerteCommandes({ barId }: Props) {
   const [aServir, setAServir] = useState<LigneCommande[]>([]);
   const [alertes, setAlertes] = useState<LigneCommande[]>([]);
   const [son, setSon] = useState(false);
   const audio = useRef<AudioContext | null>(null);
   const sonActif = useRef(false);
-
 
   // Un petit « bip-bip » fabriqué par le navigateur (aucun fichier son)
   const bip = useCallback(() => {
@@ -54,7 +47,6 @@ export default function AlerteCommandes({ barId }: Props) {
     });
   }, []);
 
-
   const charger = useCallback(async (): Promise<LigneCommande[]> => {
     const { data } = await supabase
       .from("commandes")
@@ -69,12 +61,10 @@ export default function AlerteCommandes({ barId }: Props) {
     return liste;
   }, [barId]);
 
-
   useEffect(() => {
     charger();
     // on enlève les commandes expirées de la liste, même sans nouvelle commande
     const minuteur = setInterval(charger, 60000);
-
 
     const canal = supabase
       .channel("commandes-" + barId)
@@ -99,13 +89,11 @@ export default function AlerteCommandes({ barId }: Props) {
       )
       .subscribe();
 
-
     return () => {
       clearInterval(minuteur);
       supabase.removeChannel(canal);
     };
   }, [barId, charger, bip]);
-
 
   function activerSon() {
     const Contexte =
@@ -118,38 +106,35 @@ export default function AlerteCommandes({ barId }: Props) {
     bip();
   }
 
-
   return (
     <section className="space-y-3">
       {alertes.map((a) => (
-        <div key={a.id} className="rounded-xl border-4 border-[#007F77] bg-[#E6F6F5] p-4 text-[#14193C]">
+        <div key={a.id} className="rounded-xl border-4 border-[var(--hv-accent)] bg-[var(--hv-carte-verte)] p-4 text-[var(--hv-texte)]">
           <p className="text-lg font-extrabold">{"🔔 Nouvelle commande !"}</p>
           <p className="mt-1">{nomOffreLiee(a.offres) + " · " + formaterEuros(a.prix_paye)}</p>
           <p className="text-sm">{"Le client viendra la chercher avec son QR code."}</p>
           <button
             type="button"
             onClick={() => setAlertes((avant) => avant.filter((x) => x.id !== a.id))}
-            className="mt-2 rounded-full bg-[#007F77] px-4 py-1.5 text-sm font-bold text-white"
+            className="mt-2 rounded-full bg-[var(--hv-bouton-fond)] px-4 py-1.5 text-sm font-bold text-[var(--hv-bouton-texte)]"
           >
             OK
           </button>
         </div>
       ))}
 
-
       {!son && (
         <button
           type="button"
           onClick={activerSon}
-          className="w-full rounded-full border border-[#007F77] px-4 py-2 text-sm font-semibold text-[#007F77]"
+          className="w-full rounded-full border border-[var(--hv-accent)] px-4 py-2 text-sm font-semibold text-[var(--hv-accent)]"
         >
           {"🔔 Activer le son des alertes"}
         </button>
       )}
-      {son && <p className="text-xs text-[#5B607E]">{"Son activé : garde cette page ouverte au comptoir."}</p>}
+      {son && <p className="text-xs text-[var(--hv-texte-doux)]">{"Son activé : garde cette page ouverte au comptoir."}</p>}
 
-
-      <div className="rounded-xl border border-[#E7DDC8] bg-[#FFF4E2] p-3">
+      <div className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3">
         <p className="font-bold">{"À servir (" + aServir.length + ")"}</p>
         {aServir.length === 0 && <p className="mt-1 text-sm">Aucune commande en attente.</p>}
         <ul className="mt-1 space-y-1 text-sm">

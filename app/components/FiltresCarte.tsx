@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Losange from "./Losange";
 import { formatPrix } from "../lib/utils";
-import { CATEGORIES, type Categorie } from "../lib/familles";
+import { CATEGORIES, libelleGenre, type Categorie } from "../lib/familles";
 import { CRANS_PRIX } from "../lib/reglages";
 import { majuscule } from "../lib/affichage";
 
@@ -207,7 +207,7 @@ export default function ColonneFiltres({
             )}
             {c.id === "loisirs" && categorie === "loisirs" && etiquettes.length > 0 && (
               <Rectangle petit actif={etiquette !== "toutes"} onClick={() => basculer("genre")}>
-                <span className="truncate">{etiquette !== "toutes" ? majuscule(etiquette) : "Lequel ?"}</span>
+                <span className="truncate">{etiquette !== "toutes" ? libelleGenre(etiquette) : "Lequel ?"}</span>
               </Rectangle>
             )}
           </div>
@@ -298,7 +298,7 @@ export default function ColonneFiltres({
               </Choix>
               {etiquettes.map((e) => (
                 <Choix key={e} actif={etiquette === e} onClick={() => onEtiquette(e)}>
-                  {majuscule(e)}
+                  {libelleGenre(e)}
                 </Choix>
               ))}
             </div>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import PageVitrine, { type SectionVitrine } from "../components/PageVitrine";
+import { PAIEMENT_EN_LIGNE } from "../lib/reglages";
 import { EMAIL_CONTACT, LIEN_INSCRIPTION_GERANT } from "../lib/presentation";
 
 export const metadata: Metadata = {
   title: "Happyvo pour les établissements : remplis ton lieu aux heures creuses",
   description:
-    "Publie des offres à durée limitée, attire de nouveaux clients et sois payé directement. Bars, restaurants, lieux de sport et de loisirs.",
+    "Publie des offres à durée limitée et attire de nouveaux clients. Bars, restaurants, lieux de sport et de loisirs.",
   openGraph: {
     title: "Happyvo pour les établissements",
     description: "Publie une offre en une minute, remplis ton lieu aux heures creuses.",
@@ -20,9 +21,13 @@ const SECTIONS: SectionVitrine[] = [
     titre: "Ce que Happyvo t'apporte",
     points: [
       "De nouveaux clients, qui viennent à toi au bon moment : tu choisis l'heure, la durée et la quantité de chaque offre.",
-      "Aucun abonnement : une commission de 5 % seulement sur les ventes réalisées, hors frais de paiement de Stripe.",
-      "Un paiement direct sur ton compte, sécurisé par Stripe.",
-      "Des clients qui viennent avec un QR code : tu le scannes, la commande est validée, aucun risque de fausse réduction.",
+      "Aucun abonnement.",
+      ...(PAIEMENT_EN_LIGNE
+        ? [
+            "Une commission de 5 % sur les ventes réalisées dans l'appli.",
+            "Des clients qui viennent avec un QR code : tu le scannes, la commande est validée.",
+          ]
+        : ["Pour le moment, le client paie chez toi, comme d'habitude. Le paiement dans l'appli arrive bientôt."]),
     ],
   },
   {
@@ -35,8 +40,8 @@ const SECTIONS: SectionVitrine[] = [
     titre: "Comment démarrer",
     points: [
       "Crée ton compte établissement.",
-      "Renseigne ton lieu : famille, photo, horaires.",
-      "Relie ton compte de paiement Stripe pour être payé.",
+      "Renseigne ton lieu : photo, horaires, Instagram si tu veux.",
+      ...(PAIEMENT_EN_LIGNE ? ["Relie ton compte bancaire chez Stripe pour être payé."] : []),
       "Si tu vends de l'alcool : déclare ta licence. Nous la vérifions avant d'autoriser les offres de boissons alcoolisées.",
       "Publie ta première offre : elle apparaît sur la carte.",
     ],
@@ -45,9 +50,14 @@ const SECTIONS: SectionVitrine[] = [
     titre: "Pratique au quotidien",
     points: [
       "Offres récurrentes : programme une offre chaque semaine, une seule fois.",
-      "Comptes serveurs : ton équipe scanne les QR codes avec son propre accès, sans voir tes statistiques ni ta banque.",
-      "Alerte à chaque nouvelle commande, avec un bip sur l'écran du comptoir.",
-      "Un problème avec un client ? Tu traites le signalement et tu rembourses en un clic.",
+      "Un compte à rebours sur chaque offre : elle disparaît toute seule quand c'est fini.",
+      ...(PAIEMENT_EN_LIGNE
+        ? [
+            "Comptes serveurs : ton équipe scanne les QR codes avec son propre accès, sans voir tes statistiques ni ta banque.",
+            "Alerte à chaque nouvelle commande, avec un bip sur l'écran du comptoir.",
+            "Un problème avec un client ? Tu traites le signalement et tu rembourses en un clic.",
+          ]
+        : []),
     ],
   },
   {

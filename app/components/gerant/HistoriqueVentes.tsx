@@ -178,7 +178,7 @@ export default function HistoriqueVentes() {
 
       : ventesAffichees.filter((v) => v.statutAffiche === filtre);
 
-  if (!pret) return <p className="text-gray-500">Chargement…</p>;
+  if (!pret) return <p className="text-[var(--hv-texte-doux)]">Chargement…</p>;
 
   if (!bar) {
 
@@ -210,9 +210,9 @@ export default function HistoriqueVentes() {
 
       <div className="flex items-center justify-between gap-2">
 
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-[var(--hv-texte-doux)]">
 
-          Bar : <strong>{bar.nom}</strong>
+          Lieu : <strong>{bar.nom}</strong>
 
         </p>
 
@@ -224,7 +224,7 @@ export default function HistoriqueVentes() {
 
           disabled={chargement}
 
-          className="rounded-full border border-gray-300 px-3 py-1 text-xs disabled:opacity-50"
+          className="rounded-full border border-[var(--hv-bord)] px-3 py-1 text-xs disabled:opacity-50"
 
         >
 
@@ -246,13 +246,13 @@ export default function HistoriqueVentes() {
 
         <Case titre="Commission appli" valeur={formaterEuros(totaux.commission)} />
 
-        <Case titre="Net pour le bar" valeur={formaterEuros(totaux.net)} />
+        <Case titre="Net pour ton lieu" valeur={formaterEuros(totaux.net)} />
 
       </section>
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-[var(--hv-texte-doux)]">
 
-        {"Montants avant les frais bancaires de Stripe. Le détail exact des virements est dans ton tableau de bord Stripe."}
+        {"Le net est ce que Stripe te reverse. Le détail des virements est dans ton tableau de bord Stripe."}
 
       </p>
 
@@ -276,9 +276,9 @@ export default function HistoriqueVentes() {
 
               (filtre === f.valeur
 
-                ? "border-rose-600 bg-rose-600 text-white"
+                ? "border-[var(--hv-bouton-fond)] bg-[var(--hv-bouton-fond)] text-[var(--hv-bouton-texte)]"
 
-                : "border-gray-300 bg-white text-gray-700")
+                : "border-[var(--hv-bord)] bg-[var(--hv-carte)] text-[var(--hv-texte-doux)]")
 
             }
 
@@ -298,7 +298,7 @@ export default function HistoriqueVentes() {
 
       {liste.length === 0 ? (
 
-        <p className="text-sm text-gray-500">{"Aucune vente à afficher pour l'instant."}</p>
+        <p className="text-sm text-[var(--hv-texte-doux)]">{"Aucune vente à afficher pour l'instant."}</p>
 
       ) : (
 
@@ -310,7 +310,7 @@ export default function HistoriqueVentes() {
 
               key={v.id}
 
-              className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm"
+              className="flex items-center justify-between gap-3 rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3 text-sm"
 
             >
 
@@ -318,7 +318,7 @@ export default function HistoriqueVentes() {
 
                 <strong>{nomOffre(v.offres)}</strong>
 
-                <span className="block text-xs text-gray-500">
+                <span className="block text-xs text-[var(--hv-texte-doux)]">
 
                   {"Achetée le " + formaterDateHeure(v.created_at)}
 
@@ -368,9 +368,9 @@ function Case({ titre, valeur }: { titre: string; valeur: string }) {
 
   return (
 
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
+    <div className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-4">
 
-      <p className="text-xs text-gray-500">{titre}</p>
+      <p className="text-xs text-[var(--hv-texte-doux)]">{titre}</p>
 
       <p className="mt-1 text-xl font-bold">{valeur}</p>
 

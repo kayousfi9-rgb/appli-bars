@@ -44,7 +44,7 @@ export function nomOffre(offres: Relie<InfosOffreCommande>): string {
 
   if (offre.categorie === "plat") return offre.nom_plat || "Plat";
 
-  return offre.produit || "Boisson";
+  return offre.produit || offre.nom_plat || "Offre";
 
 }
 
@@ -110,7 +110,7 @@ export async function chargerMonBar(): Promise<MonBar | null> {
 
     .select("id, nom")
 
-    .eq("gerant_id", idUtilisateur)
+    .eq("owner_id", idUtilisateur)
 
     .limit(1);
 

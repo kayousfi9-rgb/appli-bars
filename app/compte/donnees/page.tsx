@@ -1,13 +1,10 @@
-import MesDonnees from "../../components/client_temporaire/Mesdonnees";
+import CadrePage from "../../components/CadrePage";
+import MesDonnees from "../../components/client_temporaire/MesDonnees";
 
-export default function PageDonnees() {
+export default function PageCompteDonnees() {
   return (
-    <main className="mx-auto min-h-screen max-w-md bg-white p-4 pb-16 text-[#14193C]">
-      <a href="/" className="text-sm font-semibold text-[#007F77] underline">
-        ← Retour à Happyvo
-      </a>
-      <h1 className="mb-3 mt-3 text-2xl font-extrabold">Mes données</h1>
+    <CadrePage titre="Mes données" retour={{ lien: "/?onglet=profil", texte: "Profil" }}>
       <MesDonnees />
-    </main>
+    </CadrePage>
   );
 }

@@ -1,8 +1,6 @@
 "use client";
 
-
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import { formaterEuros } from "../../lib/commandes";
 import {
@@ -14,7 +12,8 @@ import {
   type MonEtablissement,
   type OffreLiee,
 } from "../../lib/equipe";
-import LiensGerant from "./liensgerant";
+import CadrePage from "../CadrePage";
+import LiensGerant from "./LiensGerant";
 
 type Ligne = {
   id: string;
@@ -26,12 +25,10 @@ type Ligne = {
   commandes: Lie<{ prix_paye: number; created_at: string; rembourse_le: string | null; offres: Lie<OffreLiee> }>;
 };
 
-
 type Etat =
   | { statut: "chargement" }
   | { statut: "interdit"; message: string }
   | { statut: "pret"; bar: MonEtablissement };
-
 
 const MOTIFS: Record<string, string> = {
   non_servi: "Je n'ai pas été servi",
@@ -40,13 +37,11 @@ const MOTIFS: Record<string, string> = {
   autre: "Autre problème",
 };
 
-
 const STATUTS: Record<Ligne["statut"], string> = {
   ouvert: "À traiter",
   rembourse: "Remboursé",
   refuse: "Refusé",
 };
-
 
 function dateHeure(iso: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -58,7 +53,6 @@ function dateHeure(iso: string): string {
   }).format(new Date(iso));
 }
 
-
 export default function GestionSignalements() {
   const [etat, setEtat] = useState<Etat>({ statut: "chargement" });
   const [lignes, setLignes] = useState<Ligne[]>([]);
@@ -66,7 +60,6 @@ export default function GestionSignalements() {
   const [reponses, setReponses] = useState<Record<string, string>>({});
   const [aConfirmer, setAConfirmer] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
-
 
   const charger = useCallback(async (barId: string) => {
     const { data, error } = await supabase
@@ -84,7 +77,6 @@ export default function GestionSignalements() {
     setLignes((data ?? []) as unknown as Ligne[]);
   }, []);
 
-
   useEffect(() => {
     (async () => {
       const bar = await chargerMonEtablissement();
@@ -100,7 +92,6 @@ export default function GestionSignalements() {
       charger(bar.id);
     })();
   }, [charger]);
-
 
   async function decider(id: string, decision: "rembourser" | "refuser") {
     if (etat.statut !== "pret") return;
@@ -128,21 +119,14 @@ export default function GestionSignalements() {
     charger(etat.bar.id);
   }
 
-
   return (
-    <main className="mx-auto min-h-screen max-w-2xl bg-white p-4 pb-16 text-[#14193C]">
-      <Link href="/gerant" className="text-sm font-semibold text-[#007F77] underline">
-        ← Retour à mon espace
-      </Link>
-      <h1 className="mt-3 text-2xl font-extrabold">Signalements des clients</h1>
+    <CadrePage titre="Signalements" large>
       <LiensGerant />
-
 
       {etat.statut === "chargement" && <p className="mt-4 text-sm">Chargement…</p>}
       {etat.statut === "interdit" && (
-        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">{etat.message}</p>
+        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-sm">{etat.message}</p>
       )}
-
 
       {message && (
         <p className={"mt-3 rounded-lg p-2 text-sm " + (message.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700")}>
@@ -150,16 +134,15 @@ export default function GestionSignalements() {
         </p>
       )}
 
-
       {etat.statut === "pret" && (
         <div className="mt-4 space-y-3">
           {lignes.length === 0 && (
-            <p className="rounded-xl border border-[#E7DDC8] bg-[#FFF4E2] p-3 text-sm">Aucun signalement pour le moment.</p>
+            <p className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3 text-sm">Aucun signalement pour le moment.</p>
           )}
           {lignes.map((l) => {
             const commande = premierLie(l.commandes);
             return (
-              <div key={l.id} className="rounded-xl border border-[#E7DDC8] bg-[#FFF4E2] p-3">
+              <div key={l.id} className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-bold">{commande ? nomOffreLiee(commande.offres) : "Commande"}</p>
@@ -170,7 +153,7 @@ export default function GestionSignalements() {
                   <span
                     className={
                       "rounded-full px-2 py-0.5 text-xs font-semibold " +
-                      (l.statut === "ouvert" ? "bg-[#E2372D] text-white" : "bg-gray-300 text-gray-800")
+                      (l.statut === "ouvert" ? "bg-[var(--hv-tomate)] text-[var(--hv-fond)]" : "bg-gray-300 text-[var(--hv-texte)]")
                     }
                   >
                     {STATUTS[l.statut]}
@@ -178,14 +161,13 @@ export default function GestionSignalements() {
                 </div>
                 <p className="mt-2 text-sm font-semibold">{MOTIFS[l.motif] ?? l.motif}</p>
                 {l.details && <p className="text-sm">{"« " + l.details + " »"}</p>}
-                <p className="text-xs text-[#5B607E]">{"Signalé le " + dateHeure(l.cree_le)}</p>
+                <p className="text-xs text-[var(--hv-texte-doux)]">{"Signalé le " + dateHeure(l.cree_le)}</p>
                 {l.reponse && <p className="mt-1 text-sm">{"Ta réponse : " + l.reponse}</p>}
-
 
                 {l.statut === "ouvert" && (
                   <div className="mt-3 space-y-2">
                     <input
-                      className="w-full rounded-lg border border-[#E7DDC8] bg-white px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-carte)] px-3 py-2 text-sm"
                       placeholder="Un mot pour le client (facultatif)"
                       maxLength={300}
                       value={reponses[l.id] ?? ""}
@@ -198,11 +180,11 @@ export default function GestionSignalements() {
                             type="button"
                             disabled={enCours === l.id}
                             onClick={() => decider(l.id, "rembourser")}
-                            className="rounded-full bg-[#E2372D] px-3 py-1 font-semibold text-white disabled:opacity-60"
+                            className="rounded-full bg-[var(--hv-tomate)] px-3 py-1 font-semibold text-[var(--hv-fond)] disabled:opacity-60"
                           >
                             {enCours === l.id ? "En cours…" : "Confirmer le remboursement"}
                           </button>
-                          <button type="button" onClick={() => setAConfirmer(null)} className="rounded-full border border-gray-400 px-3 py-1">
+                          <button type="button" onClick={() => setAConfirmer(null)} className="rounded-full border border-[var(--hv-bord)] px-3 py-1">
                             Annuler
                           </button>
                         </>
@@ -211,7 +193,7 @@ export default function GestionSignalements() {
                           <button
                             type="button"
                             onClick={() => setAConfirmer(l.id)}
-                            className="rounded-full bg-[#007F77] px-3 py-1 font-semibold text-white"
+                            className="rounded-full bg-[var(--hv-bouton-fond)] px-3 py-1 font-semibold text-[var(--hv-bouton-texte)]"
                           >
                             Rembourser
                           </button>
@@ -219,7 +201,7 @@ export default function GestionSignalements() {
                             type="button"
                             disabled={enCours === l.id}
                             onClick={() => decider(l.id, "refuser")}
-                            className="rounded-full border border-gray-500 px-3 py-1 font-semibold"
+                            className="rounded-full border border-[var(--hv-bord)] px-3 py-1 font-semibold"
                           >
                             Refuser
                           </button>
@@ -233,6 +215,6 @@ export default function GestionSignalements() {
           })}
         </div>
       )}
-    </main>
+    </CadrePage>
   );
 }

@@ -10,7 +10,7 @@ import type { MonBar, ResultatScan } from "../../lib/types";
 
 import LecteurQR from "./LecteurQR";
 
-const champ = "w-full rounded border border-gray-300 bg-white p-2 text-gray-900";
+const champ = "w-full rounded border border-[var(--hv-bord)] bg-[var(--hv-fond)] p-2 text-[var(--hv-texte)]";
 
 // Fait vibrer le téléphone, si l'appareil le permet (pas sur iPhone, c'est normal).
 
@@ -118,7 +118,7 @@ export default function EspaceScanner() {
 
   }
 
-  if (!pret) return <p className="text-gray-500">Chargement…</p>;
+  if (!pret) return <p className="text-[var(--hv-texte-doux)]">Chargement…</p>;
 
   if (!bar) {
 
@@ -152,9 +152,9 @@ export default function EspaceScanner() {
 
     <div className="space-y-6">
 
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-[var(--hv-texte-doux)]">
 
-        Bar : <strong>{bar.nom}</strong>
+        Lieu : <strong>{bar.nom}</strong>
 
       </p>
 
@@ -162,7 +162,7 @@ export default function EspaceScanner() {
 
       {verification && (
 
-        <div className="rounded-xl border border-gray-300 bg-gray-50 p-6 text-center text-lg">
+        <div className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-6 text-center text-lg">
 
           Vérification…
 
@@ -186,7 +186,7 @@ export default function EspaceScanner() {
 
             onClick={() => setCameraActive(false)}
 
-            className="w-full rounded-full border border-gray-300 px-4 py-2 text-sm"
+            className="w-full rounded-full border border-[var(--hv-bord)] px-4 py-2 text-sm"
 
           >
 
@@ -206,7 +206,7 @@ export default function EspaceScanner() {
 
           disabled={verification}
 
-          className="w-full rounded-full bg-rose-600 px-4 py-4 text-lg font-semibold text-white disabled:opacity-50"
+          className="w-full rounded-full bg-[var(--hv-bouton-fond)] px-4 py-4 text-lg font-semibold text-[var(--hv-bouton-texte)] disabled:opacity-50"
 
         >
 
@@ -222,13 +222,13 @@ export default function EspaceScanner() {
 
         onSubmit={envoyerSaisie}
 
-        className="space-y-3 rounded-xl border border-gray-200 bg-white p-4"
+        className="space-y-3 rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-4"
 
       >
 
         <p className="text-sm font-medium">{"La caméra ne marche pas ?"}</p>
 
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-[var(--hv-texte-doux)]">
 
           {"Demande au client le code écrit sous son QR code, et tape-le ici."}
 
@@ -258,7 +258,7 @@ export default function EspaceScanner() {
 
           disabled={verification || !saisie.trim()}
 
-          className="w-full rounded-full border border-gray-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
+          className="w-full rounded-full border border-[var(--hv-bord)] px-4 py-2 text-sm font-medium disabled:opacity-50"
 
         >
 
@@ -300,7 +300,7 @@ function PanneauResultat({ resultat }: { resultat: ResultatScan }) {
 
         <p className="mt-4 rounded bg-white/70 p-2 text-sm">
 
-          {"Alcool : vérifie la pièce d'identité en cas de doute sur l'âge."}
+          {"Si c'est de l'alcool : vérifie la pièce d'identité en cas de doute sur l'âge."}
 
         </p>
 
@@ -380,7 +380,7 @@ function PanneauResultat({ resultat }: { resultat: ResultatScan }) {
 
         <p className="text-2xl font-bold">AUTRE ÉTABLISSEMENT</p>
 
-        <p className="mt-3">{"Cette commande a été achetée dans un autre bar."}</p>
+        <p className="mt-3">{"Cette commande a été achetée dans un autre lieu."}</p>
 
         <p className="mt-1 font-semibold">Ne pas servir.</p>
 
@@ -394,7 +394,7 @@ function PanneauResultat({ resultat }: { resultat: ResultatScan }) {
 
     return (
 
-      <div className="rounded-xl border-4 border-gray-400 bg-gray-50 p-6 text-center text-gray-900">
+      <div className="rounded-xl border-4 border-[var(--hv-bord)] bg-[var(--hv-carte)] p-6 text-center text-[var(--hv-texte)]">
 
         <p className="text-xl font-bold">{"Tu n'es plus connecté"}</p>
 
@@ -416,7 +416,7 @@ function PanneauResultat({ resultat }: { resultat: ResultatScan }) {
 
   return (
 
-    <div className="rounded-xl border-4 border-gray-400 bg-gray-50 p-6 text-center text-gray-900">
+    <div className="rounded-xl border-4 border-[var(--hv-bord)] bg-[var(--hv-carte)] p-6 text-center text-[var(--hv-texte)]">
 
       <p className="text-xl font-bold">Erreur technique</p>
 

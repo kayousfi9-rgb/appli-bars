@@ -120,7 +120,7 @@ export default function ActivationPush() {
 
   return (
 
-    <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-5">
+    <section className="space-y-3 rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-5">
 
       <h2 className="text-lg font-semibold">Alertes sur cet appareil</h2>
 
@@ -142,7 +142,7 @@ export default function ActivationPush() {
 
             disabled={occupe}
 
-            className="w-full rounded-full border border-gray-300 px-4 py-2 text-sm disabled:opacity-50"
+            className="w-full rounded-full border border-[var(--hv-bord)] px-4 py-2 text-sm disabled:opacity-50"
 
           >
 
@@ -158,7 +158,7 @@ export default function ActivationPush() {
 
         <>
 
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-[var(--hv-texte-doux)]">
 
             {"Reçois une alerte sur ton écran dès qu'une offre correspond à tes réglages, même quand l'appli est fermée."}
 
@@ -172,7 +172,7 @@ export default function ActivationPush() {
 
             disabled={occupe}
 
-            className="w-full rounded-full bg-rose-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-full bg-[var(--hv-bouton-fond)] px-4 py-3 font-semibold text-[var(--hv-bouton-texte)] disabled:opacity-50"
 
           >
 
@@ -216,7 +216,7 @@ export default function ActivationPush() {
 
       {etat === "non_supporte" && (
 
-        <p className="rounded bg-gray-50 p-3 text-sm text-gray-700">
+        <p className="rounded bg-[var(--hv-carte)] p-3 text-sm text-[var(--hv-texte-doux)]">
 
           {"Ce navigateur ne sait pas recevoir d'alertes. Tu retrouveras quand même toutes tes notifications dans la liste en dessous."}
 
@@ -242,7 +242,7 @@ export default function ActivationPush() {
 
             disabled={occupe}
 
-            className="w-full rounded-full border border-gray-300 px-4 py-2 text-sm disabled:opacity-50"
+            className="w-full rounded-full border border-[var(--hv-bord)] px-4 py-2 text-sm disabled:opacity-50"
 
           >
 

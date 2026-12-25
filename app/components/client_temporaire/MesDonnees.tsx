@@ -1,10 +1,8 @@
 "use client";
 
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
-
 
 export default function MesDonnees() {
   const [pret, setPret] = useState(false);
@@ -13,7 +11,6 @@ export default function MesDonnees() {
   const [confirmation, setConfirmation] = useState("");
   const [suppressionEnCours, setSuppressionEnCours] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
-
 
   useEffect(() => {
     let actif = true;
@@ -28,12 +25,10 @@ export default function MesDonnees() {
     };
   }, []);
 
-
   async function jeton(): Promise<string | null> {
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token ?? null;
   }
-
 
   async function exporter() {
     setMessage(null);
@@ -68,7 +63,6 @@ export default function MesDonnees() {
     setExportEnCours(false);
   }
 
-
   async function supprimer() {
     setMessage(null);
     setSuppressionEnCours(true);
@@ -98,20 +92,17 @@ export default function MesDonnees() {
     }
   }
 
-
-  if (!pret) return <p className="text-sm text-[#5A6080]">Chargement…</p>;
-
+  if (!pret) return <p className="text-sm text-[var(--hv-texte-doux)]">Chargement…</p>;
 
   return (
     <div className="space-y-6">
       {!connecte && (
-        <p className="rounded-xl border border-[#DDE0EE] p-3 text-base">
+        <p className="rounded-xl border border-[var(--hv-bord)] p-3 text-base">
           Connecte-toi pour télécharger ou supprimer tes données.
         </p>
       )}
 
-
-      <section className="rounded-2xl border border-[#DDE0EE] p-4">
+      <section className="rounded-2xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-4">
         <h2 className="text-lg font-bold">Télécharger mes données</h2>
         <p className="mt-1 text-base">
           Tu reçois un fichier avec ton compte, tes commandes, tes favoris, tes notifications et tes signalements.
@@ -120,21 +111,20 @@ export default function MesDonnees() {
           type="button"
           onClick={exporter}
           disabled={!connecte || exportEnCours}
-          className="mt-3 w-full rounded-full bg-[#00AAA0] px-4 py-3 text-base font-bold text-white disabled:opacity-40"
+          className="mt-3 w-full rounded-full bg-[var(--hv-bouton-fond)] px-4 py-3 text-base font-bold text-[var(--hv-bouton-texte)] disabled:opacity-40"
         >
           {exportEnCours ? "Préparation…" : "Télécharger mes données"}
         </button>
       </section>
 
-
-      <section className="rounded-2xl border border-[#E6B8B4] p-4">
-        <h2 className="text-lg font-bold text-[#B3261E]">Supprimer mon compte</h2>
+      <section className="rounded-2xl border border-[var(--hv-tomate)] bg-[var(--hv-carte)] p-4">
+        <h2 className="text-lg font-bold text-[var(--hv-tomate)]">Supprimer mon compte</h2>
         <p className="mt-1 text-base">
           Ton compte ne pourra plus être utilisé et tes données d'identification seront effacées. Tes favoris, notifications
           et appareils enregistrés sont supprimés. Tes commandes passées sont conservées sans ton identité, car la loi
           impose de garder les pièces comptables. Cette action est définitive.
         </p>
-        <p className="mt-2 text-sm text-[#5A6080]">
+        <p className="mt-2 text-sm text-[var(--hv-texte-doux)]">
           Impossible tant que tu as une commande payée à récupérer. Les comptes d'établissement et d'équipe se suppriment
           en nous contactant.
         </p>
@@ -146,25 +136,23 @@ export default function MesDonnees() {
           value={confirmation}
           onChange={(e) => setConfirmation(e.target.value)}
           autoComplete="off"
-          className="mt-1 w-full rounded-xl border border-[#DDE0EE] px-3 py-2 text-base"
+          className="mt-1 w-full rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-fond)] px-3 py-2 text-base"
         />
         <button
           type="button"
           onClick={supprimer}
           disabled={!connecte || confirmation !== "SUPPRIMER" || suppressionEnCours}
-          className="mt-3 w-full rounded-full bg-[#B3261E] px-4 py-3 text-base font-bold text-white disabled:opacity-40"
+          className="mt-3 w-full rounded-full bg-[var(--hv-tomate)] px-4 py-3 text-base font-bold text-[var(--hv-carte)] disabled:opacity-40"
         >
           {suppressionEnCours ? "Suppression…" : "Supprimer définitivement mon compte"}
         </button>
       </section>
 
-
       {message && (
-        <p className={"text-sm font-semibold " + (message.ok ? "text-[#007F77]" : "text-[#B3261E]")}>{message.texte}</p>
+        <p className={"text-sm font-semibold " + (message.ok ? "text-[var(--hv-accent)]" : "text-[var(--hv-tomate)]")}>{message.texte}</p>
       )}
 
-
-      <nav aria-label="Documents légaux" className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-[#007F77]">
+      <nav aria-label="Documents légaux" className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold text-[var(--hv-accent)]">
         <Link href="/conditions" className="underline">Conditions générales</Link>
         <Link href="/confidentialite" className="underline">Confidentialité</Link>
         <Link href="/mentions-legales" className="underline">Mentions légales</Link>

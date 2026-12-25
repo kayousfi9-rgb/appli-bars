@@ -13,10 +13,13 @@ import FicheBar from "./FicheBar";
 import EnCeMoment, { type OffreAVenir, type OffreDirecte } from "./EnCeMoment";
 import PageProfil, { type Reglage } from "./client_temporaire/PageProfil";
 import PorteConditions from "./PorteConditions";
+import BandeauMode, { HAUTEUR_BANDEAU } from "./BandeauMode";
+import { useMode } from "./useMode";
 import type { Position } from "../lib/types";
 import type { ItemCeSoir } from "../lib/cesoir";
 import type { Etablissement, EtablissementAffiche } from "../lib/etablissements";
-import { categorieOffre } from "../lib/familles";
+import { categorieOffre, GENRES, genreOffre } from "../lib/familles";
+import { CLE_AFFICHAGE, COULEURS } from "../lib/couleurs";
 import { POLICE_RETRO } from "../lib/reglages";
 import { dateParis, distanceKm } from "../lib/utils";
 
@@ -29,46 +32,9 @@ type Props = {
 };
 
 const BOISSONS_DE_BASE = ["bière", "vin", "cocktail", "sans alcool"];
-const CLE_AFFICHAGE = "happyvo-affichage";
 
-// LES COULEURS DE HAPPYVO, en clair puis en sombre. Tout se règle ici.
-const STYLE = `
-.hv-racine {
-  --hv-haut: #A9D5F4;         /* le haut de la page */
-  --hv-fond: #CFE7F9;         /* le fond bleu clair */
-  --hv-carte: #E5F2FD;        /* les encadrés */
-  --hv-carte-verte: #D8ECA8;  /* les encadrés « Un verre » */
-  --hv-texte: #143448;
-  --hv-texte-doux: #3C5870;
-  --hv-bord: #A3CBE8;
-  --hv-accent: #2B6832;       /* les liens */
-  --hv-bouton-fond: #2F7038;  /* boutons, filtre choisi, compte à rebours */
-  --hv-bouton-texte: #FFFFFF;
-  --hv-pastille: #2F7038;
-  --hv-vif: #6FAE3A;          /* le vert vif du décor */
-  --hv-plat: #B9472C;         /* losange « Un plat » */
-  --hv-verre: #1D5C94;        /* losange « Un verre » */
-  --hv-loisirs: #3B7324;      /* losange « Sport & loisirs » */
-  --hv-tomate: #A93E25;       /* supprimer, erreurs */
-}
-.hv-racine[data-theme="sombre"] {
-  --hv-haut: #0D263F;
-  --hv-fond: #12304F;
-  --hv-carte: #1F4A72;
-  --hv-carte-verte: #2B5A4C;
-  --hv-texte: #EAF5FF;
-  --hv-texte-doux: #BCD2E4;
-  --hv-bord: #3B6C98;
-  --hv-accent: #BCE07A;
-  --hv-bouton-fond: #A9D65C;
-  --hv-bouton-texte: #12304F;
-  --hv-pastille: #A9D65C;
-  --hv-vif: #A9D65C;
-  --hv-plat: #FFA583;
-  --hv-verre: #9AD0F7;
-  --hv-loisirs: #B5DF7C;
-  --hv-tomate: #FFB59C;
-}
+// Les couleurs sont dans lib/couleurs.ts. Ici, seulement les petits réglages de cette page.
+const STYLE = COULEURS + `
 /* Le fond de carte adouci, pour que les losanges ressortent */
 .hv-carte .leaflet-tile-pane {
   filter: saturate(0.55) sepia(0.12) brightness(1.04) contrast(0.92);
@@ -107,10 +73,6 @@ const STYLE = `
   from { opacity: 0; transform: scale(0.6); }
   to { opacity: 1; transform: scale(1); }
 }
-/* Le bouton favori, à la même taille que les autres textes */
-.hv-racine button[aria-label$="favoris"] {
-  font-size: 14px;
-}
 .hv-apparait {
   animation: hv-apparait 0.35s ease-out;
 }
@@ -142,6 +104,8 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
   const router = useRouter();
   const params = useSearchParams();
   const demande = params.get("onglet");
+  const mode = useMode();
+  const pro = mode.type === "gerant" || mode.type === "equipe";
 
   // « En ce moment » s'ouvre en premier. Un lien peut demander un autre onglet : /?onglet=carte
   const [onglet, setOnglet] = useState<Onglet>(
@@ -230,15 +194,15 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
     return Array.from(new Set(toutes.filter((t): t is string => Boolean(t))));
   }, [bars]);
 
-  // Les genres de loisirs présents (laser game, padel, escape game…)
+  // Les genres de loisirs présents en ce moment (sport, jeux, bien-être…)
   const etiquettes = useMemo(() => {
-    const toutes = [
-      ...bars
-        .filter((b) => b.offres.some((o) => categorieOffre(o.categorie) === "loisirs"))
-        .map((b) => b.etiquette),
-      ...ceSoir.filter((i) => i.categorie === "loisirs").map((i) => i.etiquette),
-    ].map((e) => (e ?? "").trim().toLowerCase());
-    return Array.from(new Set(toutes.filter((e) => e !== ""))).sort();
+    const presents = new Set<string>([
+      ...bars.flatMap((b) =>
+        b.offres.filter((o) => categorieOffre(o.categorie) === "loisirs").map((o) => genreOffre(o.genre))
+      ),
+      ...ceSoir.filter((i) => i.categorie === "loisirs").map((i) => genreOffre(i.genre)),
+    ]);
+    return GENRES.map((g) => g.id).filter((id) => presents.has(id)) as string[];
   }, [bars, ceSoir]);
 
   // Le filtre commun aux offres en cours et aux offres à venir
@@ -253,12 +217,11 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
       const mot = recherche.trim().toLowerCase();
       const texte = (lieu.nom + " " + (lieu.adresse ?? "") + " " + (lieu.etiquette ?? "")).toLowerCase();
       if (mot && !texte.includes(mot)) return false;
-      if (etiquette !== "toutes" && (lieu.etiquette ?? "").trim().toLowerCase() !== etiquette) return false;
       if (matchSoir && !lieu.matchs.some((m) => dateParis(m.date_heure) === aujourdhui)) return false;
       if (rayon > 0 && lieu.distance !== null && lieu.distance > rayon) return false;
       return true;
     },
-    [recherche, etiquette, matchSoir, rayon, aujourdhui]
+    [recherche, matchSoir, rayon, aujourdhui]
   );
 
   const barsAffiches: EtablissementAffiche[] = useMemo(() => {
@@ -273,6 +236,7 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
             // une offre terminée disparaît tout de suite, sans attendre l'actualisation
             (maintenant === null || new Date(o.fin).getTime() > maintenant) &&
             (categorie === "tout" || categorieOffre(o.categorie) === categorie) &&
+            (etiquette === "toutes" || genreOffre(o.genre) === etiquette) &&
             (boissons.length === 0 ||
               (o.type_boisson !== null && boissons.includes(o.type_boisson.toLowerCase()))) &&
             o.prix_reduit <= (prixMax ?? Infinity)
@@ -289,7 +253,7 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
         ? a.distanceKm - b.distanceKm
         : a.offres[0].prix_reduit - b.offres[0].prix_reduit
     );
-  }, [bars, passeLesFiltres, categorie, boissons, prixMax, position, aujourdhui, maintenant]);
+  }, [bars, passeLesFiltres, categorie, etiquette, boissons, prixMax, position, aujourdhui, maintenant]);
 
   // « En ce moment » : une ligne par offre. La plus proche d'abord si on connaît la position,
   // sinon celle qui se termine le plus tôt.
@@ -317,11 +281,12 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
           (item) =>
             passeLesFiltres({ ...item, nom: item.barNom, distance: item.distanceKm }) &&
             (categorie === "tout" || item.categorie === categorie) &&
+            (etiquette === "toutes" || genreOffre(item.genre) === etiquette) &&
             (boissons.length === 0 ||
               (item.typeBoisson !== null && boissons.includes(item.typeBoisson.toLowerCase()))) &&
             item.prixReduit <= (prixMax ?? Infinity)
         ),
-    [ceSoir, passeLesFiltres, categorie, boissons, prixMax, position]
+    [ceSoir, passeLesFiltres, categorie, etiquette, boissons, prixMax, position]
   );
 
   const selection = barsAffiches.find((b) => b.id === selectionId) ?? null;
@@ -423,12 +388,23 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
   );
 
   return (
+    <>
+    <style>{STYLE}</style>
+    {pro && (
+      <div className="hv-racine" data-theme={sombre ? "sombre" : "clair"}>
+        <BandeauMode mode={mode} />
+      </div>
+    )}
     <div
       data-theme={sombre ? "sombre" : "clair"}
       className="hv-racine fixed inset-0 overflow-hidden text-left"
-      style={{ background: "var(--hv-fond)", color: "var(--hv-texte)", colorScheme: sombre ? "dark" : "light" }}
+      style={{
+        top: pro ? HAUTEUR_BANDEAU : 0,
+        background: "var(--hv-fond)",
+        color: "var(--hv-texte)",
+        colorScheme: sombre ? "dark" : "light",
+      }}
     >
-      <style>{STYLE}</style>
 
       {/* LA CARTE, TOUJOURS PRÉSENTE, EN PLEIN ÉCRAN */}
       <div className="hv-carte absolute inset-0">
@@ -545,7 +521,7 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
       )}
 
       {/* L'ONGLET PROFIL */}
-      {onglet === "profil" && <PageProfil reglage={reglage} onReglage={changerReglage} />}
+      {onglet === "profil" && <PageProfil reglage={reglage} onReglage={changerReglage} mode={mode} />}
 
       {/* L'ÉCRAN D'ACCEPTATION DES CONDITIONS (seulement si besoin) */}
       <PorteConditions />
@@ -553,5 +529,6 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
       {/* LA BARRE D'ONGLETS, TOUJOURS EN BAS */}
       <BarreOnglets actif={onglet} onChange={changerOnglet} initiale={initiale} />
     </div>
+    </>
   );
 }

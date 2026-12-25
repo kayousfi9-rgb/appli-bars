@@ -52,7 +52,7 @@ export default function LiensCompte() {
 
         href="/compte/notifications"
 
-        className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 font-semibold"
+        className="flex items-center justify-between rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-4 font-semibold"
 
       >
 
@@ -60,7 +60,7 @@ export default function LiensCompte() {
 
         {nonLues > 0 && (
 
-          <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">{nonLues}</span>
+          <span className="rounded-full bg-[var(--hv-bouton-fond)] px-2 py-0.5 text-xs text-[var(--hv-bouton-texte)]">{nonLues}</span>
 
         )}
 
@@ -70,7 +70,7 @@ export default function LiensCompte() {
 
         href="/compte/bars-visites"
 
-        className="rounded-xl border border-gray-200 bg-white p-4 font-semibold"
+        className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-4 font-semibold"
 
       >
 

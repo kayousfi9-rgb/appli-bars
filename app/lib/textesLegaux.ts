@@ -1,6 +1,7 @@
 // LES TEXTES « AIDE ET LÉGAL » (version 1.1). Une seule source pour toutes les pages.
 // Les informations personnelles (nom, SIREN, e-mail…) viennent de infosLegales.ts : ne les écris pas ici.
 import { INFOS as I } from "./infosLegales";
+import { PAIEMENT_EN_LIGNE } from "./reglages";
 
 export type Bloc = string | { liste: string[] } | { etapes: string[] } | { tableau: string[][] };
 export type SectionTexte = { titre: string; blocs: Bloc[] };
@@ -13,16 +14,20 @@ export const AIDE: SectionTexte[] = [
         etapes: [
           "Ouvre « En ce moment », la Carte ou la Liste pour voir les offres autour de toi.",
           "Touche un lieu pour voir l'offre, le prix, le temps restant et l'adresse.",
-          "Achète l'offre et paie en ligne, en quelques secondes.",
-          "Au comptoir, présente ton QR code (Profil, puis Commandes) avant l'heure limite.",
+          "Lance l'itinéraire et vas-y avant la fin de l'offre.",
+          PAIEMENT_EN_LIGNE
+            ? "Achète l'offre dans l'appli, puis montre ton QR code au lieu."
+            : "Sur place, montre l'offre et paie directement au lieu.",
         ],
       },
     ],
   },
   {
-    titre: "Comment je paie ?",
+    titre: "Est-ce que je peux payer dans l'appli ?",
     blocs: [
-      "Tu paies uniquement en ligne, dans l'appli, avec Stripe. Tu reçois ensuite un QR code à présenter au lieu.",
+      PAIEMENT_EN_LIGNE
+        ? "Oui, par carte. Après le paiement, ton QR code apparaît dans Profil, puis Commandes. Présente-le au lieu avant l'heure limite."
+        : "Pas encore. Pour le moment, tu paies sur place. Quand le paiement en ligne ouvrira, tu recevras un QR code à présenter au lieu.",
     ],
   },
   {
@@ -148,6 +153,18 @@ export const CONDITIONS: SectionTexte[] = [
 ];
 
 export const VENTE: SectionTexte[] = [
+  {
+    titre: PAIEMENT_EN_LIGNE ? "Le paiement en ligne" : "Tant que le paiement en ligne est fermé",
+    blocs: [
+      PAIEMENT_EN_LIGNE ? "Tu paies l'offre dans l'appli, par carte." : "Happyvo n'encaisse rien. L'appli affiche l'offre et tu achètes directement auprès de l'établissement, sur place, dans la limite du stock et avant l'heure de fin.",
+    ],
+  },
+  {
+    titre: PAIEMENT_EN_LIGNE ? "Ce qui s'applique" : "Quand le paiement en ligne sera ouvert",
+    blocs: [
+      PAIEMENT_EN_LIGNE ? "Les articles suivants s'appliquent à chaque commande payée dans l'appli." : "Les articles suivants s'appliqueront à chaque commande payée dans l'appli.",
+    ],
+  },
   {
     titre: "Le vendeur",
     blocs: [

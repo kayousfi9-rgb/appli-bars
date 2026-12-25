@@ -212,7 +212,7 @@ export default function ReglagesNotifications() {
 
   if (connecte === null || (connecte && !prefs)) {
 
-    return <p className="text-gray-500">Chargement…</p>;
+    return <p className="text-[var(--hv-texte-doux)]">Chargement…</p>;
 
   }
 
@@ -244,7 +244,7 @@ export default function ReglagesNotifications() {
 
   return (
 
-    <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5">
+    <section className="space-y-4 rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-5">
 
       <h2 className="text-lg font-semibold">{"Quand me prévenir ?"}</h2>
 
@@ -266,11 +266,11 @@ export default function ReglagesNotifications() {
 
         <span>
 
-          <span className="block font-medium">Mes bars favoris</span>
+          <span className="block font-medium">Mes lieux favoris</span>
 
-          <span className="block text-xs text-gray-500">
+          <span className="block text-xs text-[var(--hv-texte-doux)]">
 
-            {"Quand un bar que tu as mis en favori publie une nouvelle offre."}
+            {"Quand un lieu que tu as mis en favori publie une nouvelle offre."}
 
           </span>
 
@@ -308,11 +308,11 @@ export default function ReglagesNotifications() {
 
         <span>
 
-          <span className="block font-medium">Les bars près de chez moi</span>
+          <span className="block font-medium">Les lieux près de chez moi</span>
 
-          <span className="block text-xs text-gray-500">
+          <span className="block text-xs text-[var(--hv-texte-doux)]">
 
-            {"Quand n'importe quel bar de ta zone publie une nouvelle offre."}
+            {"Quand n'importe quel lieu de ta zone publie une nouvelle offre."}
 
           </span>
 
@@ -322,7 +322,7 @@ export default function ReglagesNotifications() {
 
       {prefs.proximite && (
 
-        <div className="space-y-3 rounded-lg bg-gray-50 p-3 text-sm">
+        <div className="space-y-3 rounded-lg bg-[var(--hv-carte)] p-3 text-sm">
 
           <label className="block">
 
@@ -330,7 +330,7 @@ export default function ReglagesNotifications() {
 
             <select
 
-              className="w-full rounded border border-gray-300 bg-white p-2"
+              className="w-full rounded border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-2"
 
               value={String(prefs.rayon_km)}
 
@@ -352,7 +352,7 @@ export default function ReglagesNotifications() {
 
           </label>
 
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-[var(--hv-texte-doux)]">
 
             {zoneEnregistree
 
@@ -370,7 +370,7 @@ export default function ReglagesNotifications() {
 
             disabled={localisation}
 
-            className="w-full rounded-full border border-gray-300 bg-white px-4 py-2 text-sm disabled:opacity-50"
+            className="w-full rounded-full border border-[var(--hv-bord)] bg-[var(--hv-carte)] px-4 py-2 text-sm disabled:opacity-50"
 
           >
 
@@ -378,7 +378,7 @@ export default function ReglagesNotifications() {
 
           </button>
 
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-[var(--hv-texte-doux)]">
 
             {"Astuce : fais-le depuis chez toi ou depuis ton quartier préféré. Ta position n'est jamais suivie en continu."}
 

@@ -4,16 +4,19 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
 import { formaterEuros, premier } from "../../lib/commandes";
 import type { ProfilClient, Relie } from "../../lib/types";
+import { IconeCoeur, IconeRepere, IconeSac } from "../Icones";
+import type { Mode } from "../../lib/mode";
 import ConnexionClient from "./ConnexionClient";
 import CompleterProfil from "./CompleterProfil";
 import InviteInstallation from "../InviteInstallation";
 import DecorFestif, { HAUTEUR_DECOR } from "../DecorFestif";
 import { POLICE_RETRO } from "../../lib/reglages";
 export type Reglage = "auto" | "clair" | "sombre";
-const VERSION = "0.2";
+const VERSION = "0.3";
 type Props = {
   reglage: Reglage;
   onReglage: (reglage: Reglage) => void;
+  mode: Mode;
 };
 type LigneCommande = {
   prix_paye: number;
@@ -24,7 +27,7 @@ const REGLAGES: { valeur: Reglage; libelle: string }[] = [
   { valeur: "clair", libelle: "Clair" },
   { valeur: "sombre", libelle: "Sombre" },
 ];
-export default function PageProfil({ reglage, onReglage }: Props) {
+export default function PageProfil({ reglage, onReglage, mode }: Props) {
   const [utilisateur, setUtilisateur] = useState<User | null>(null);
   const [pret, setPret] = useState(false);
   const [profil, setProfil] = useState<ProfilClient | null>(null);
@@ -119,8 +122,9 @@ export default function PageProfil({ reglage, onReglage }: Props) {
     await supabase.auth.signOut();
   }
   // ----- Ce qu'on affiche tout en haut, selon la situation -----
+  const pro = mode.type === "gerant" || mode.type === "equipe";
   let haut: ReactNode;
-  if (!pret || chargementProfil) {
+  if (!pret || chargementProfil || (utilisateur && mode.type === "chargement")) {
     haut = (
       <p className="py-10 text-center" style={{ color: "var(--hv-texte-doux)" }}>
         Chargement…
@@ -139,6 +143,35 @@ export default function PageProfil({ reglage, onReglage }: Props) {
         <div className="mt-4">
           <ConnexionClient />
         </div>
+      </section>
+    );
+  } else if (pro) {
+    // Un compte gérant ou serveur : pas de fiche client, on le dit clairement
+    haut = (
+      <section
+        className="rounded-2xl border p-5"
+        style={{ background: "var(--hv-carte)", borderColor: "var(--hv-bord)" }}
+      >
+        <p className="text-lg" style={{ fontFamily: POLICE_RETRO }}>
+          {mode.type === "gerant" ? "Tu es en mode gérant" : "Tu es en mode équipe"}
+        </p>
+        <p className="mt-1 text-sm font-semibold">{mode.lieu ?? "Ton lieu n'est pas encore créé"}</p>
+        <p className="mt-0.5 truncate text-sm" style={{ color: "var(--hv-texte-doux)" }}>
+          {utilisateur.email}
+        </p>
+        <a
+          href={mode.type === "gerant" ? "/gerant" : "/equipe"}
+          className="mt-4 block rounded-full px-4 py-3 text-center font-semibold"
+          style={{ background: "var(--hv-bouton-fond)", color: "var(--hv-bouton-texte)" }}
+        >
+          {mode.type === "gerant" ? "Ouvrir mon espace gérant" : "Ouvrir le comptoir"}
+        </a>
+        <button type="button" onClick={deconnecter} className="mt-3 w-full py-1 text-sm underline">
+          Me déconnecter
+        </button>
+        <p className="mt-3 text-xs" style={{ color: "var(--hv-texte-doux)" }}>
+          {"Pour acheter une offre ou garder des favoris, connecte-toi avec un compte client, créé avec une autre adresse e-mail."}
+        </p>
       </section>
     );
   } else if (!profil) {
@@ -178,9 +211,9 @@ export default function PageProfil({ reglage, onReglage }: Props) {
           </p>
         </section>
         <div className="grid grid-cols-3 gap-3">
-          <Raccourci href="/compte/commandes" icone="🧾" titre="Commandes" />
-          <Raccourci href="/compte/favoris" icone="❤️" titre="Favoris" />
-          <Raccourci href="/compte/bars-visites" icone="🗺️" titre="Lieux visités" />
+          <Raccourci href="/compte/commandes" icone={<IconeSac />} titre="Commandes" />
+          <Raccourci href="/compte/favoris" icone={<IconeCoeur />} titre="Favoris" />
+          <Raccourci href="/compte/bars-visites" icone={<IconeRepere />} titre="Lieux visités" />
         </div>
       </>
     );
@@ -213,8 +246,8 @@ export default function PageProfil({ reglage, onReglage }: Props) {
       <div className="mx-auto max-w-md space-y-5 px-4">
         {haut}
         <Section titre="Réglages">
-          {profil && <Ligne href="/compte/notifications" titre="Mes alertes" pastille={nonLues} />}
-          {profil && <Ligne href="/mot-de-passe-oublie" titre="Changer mon mot de passe" />}
+          {profil && !pro && <Ligne href="/compte/notifications" titre="Mes alertes" pastille={nonLues} />}
+          {(profil || pro) && <Ligne href="/mot-de-passe-oublie" titre="Changer mon mot de passe" />}
           <div className="px-4 py-3.5">
             <p className="text-[15px]">Affichage</p>
             <div className="mt-2 flex gap-2">
@@ -244,7 +277,7 @@ export default function PageProfil({ reglage, onReglage }: Props) {
           <Ligne href="/mentions-legales" titre="Mentions légales" />
           <Ligne href="/infos#apropos" titre="À propos de Happyvo" />
         </Section>
-        {profil && (
+        {profil && !pro && (
           <Section titre="Mon compte">
             <Ligne href="/compte/donnees" titre="Mes données : télécharger ou supprimer" />
             <button
@@ -268,7 +301,7 @@ export default function PageProfil({ reglage, onReglage }: Props) {
           <p className="text-xs" style={{ color: "var(--hv-texte-doux)" }}>
             {"Happyvo · version " + VERSION}
           </p>
-          <p>
+          {!pro && <p>
             <a
               href="/gerant"
               className="text-xs underline"
@@ -276,23 +309,21 @@ export default function PageProfil({ reglage, onReglage }: Props) {
             >
               Tu tiens un lieu ? Espace gérant
             </a>
-          </p>
+          </p>}
         </div>
       </div>
     </div>
   );
 }
 // Un grand bouton carré avec une icône et un titre.
-function Raccourci({ href, icone, titre }: { href: string; icone: string; titre: string }) {
+function Raccourci({ href, icone, titre }: { href: string; icone: ReactNode; titre: string }) {
   return (
     <a
       href={href}
       className="flex flex-col items-center gap-1 rounded-2xl border px-2 py-4 text-center text-sm font-semibold"
       style={{ background: "var(--hv-carte)", borderColor: "var(--hv-bord)" }}
     >
-      <span className="text-2xl" aria-hidden="true">
-        {icone}
-      </span>
+      <span style={{ color: "var(--hv-accent)" }}>{icone}</span>
       <span>{titre}</span>
     </a>
   );

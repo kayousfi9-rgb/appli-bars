@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { PAIEMENT_EN_LIGNE } from "../lib/reglages";
 import PageVitrine, { type SectionVitrine } from "../components/PageVitrine";
 
 export const metadata: Metadata = {
   title: "Happyvo : les bonnes affaires autour de toi, en direct",
   description:
-    "Découvre les offres du moment près de toi : boissons, plats, sport, bien-être et sorties à prix réduit. Paie dans l'appli, présente ton QR code, profite.",
+    "Découvre les offres du moment près de toi : boissons, plats, sport, bien-être et sorties à prix réduit. Choisis, vas-y, profite.",
   openGraph: {
     title: "Happyvo : les bonnes affaires autour de toi, en direct",
     description: "Offres à durée limitée dans les bars, restaurants et lieux de loisirs près de chez toi.",
@@ -20,8 +21,10 @@ const SECTIONS: SectionVitrine[] = [
     titre: "Comment ça marche",
     points: [
       "Ouvre l'appli : « En ce moment » te montre les offres en cours, près de toi.",
-      "Choisis une offre et paie en quelques secondes dans l'appli.",
-      "Présente ton QR code au comptoir : on le scanne, c'est validé.",
+      "Choisis une offre et lance l'itinéraire avant la fin du compte à rebours.",
+      PAIEMENT_EN_LIGNE
+        ? "Paie dans l'appli et montre ton QR code au comptoir."
+        : "Montre l'offre au lieu et paie sur place. Le paiement dans l'appli arrive bientôt.",
     ],
   },
   {

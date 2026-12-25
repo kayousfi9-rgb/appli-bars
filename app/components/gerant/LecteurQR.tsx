@@ -132,7 +132,7 @@ export default function LecteurQR({ onLecture }: Props) {
 
         id={ID_ZONE}
 
-        className="mx-auto w-full max-w-sm overflow-hidden rounded-xl border border-gray-300 bg-black"
+        className="mx-auto w-full max-w-sm overflow-hidden rounded-xl border border-[var(--hv-bord)] bg-black"
 
         style={{ minHeight: 280 }}
 
@@ -144,7 +144,7 @@ export default function LecteurQR({ onLecture }: Props) {
 
       ) : (
 
-        <p className="text-center text-sm text-gray-500">
+        <p className="text-center text-sm text-[var(--hv-texte-doux)]">
 
           {"Place le QR code du client dans le carré."}
 

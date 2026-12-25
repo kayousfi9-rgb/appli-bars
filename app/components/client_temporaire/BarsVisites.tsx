@@ -128,7 +128,7 @@ export default function BarsVisites() {
 
             barId: cle,
 
-            nom: infos?.nom ?? "Bar",
+            nom: infos?.nom ?? "Lieu",
 
             adresse: infos?.adresse ?? null,
 
@@ -158,7 +158,7 @@ export default function BarsVisites() {
 
   }, []);
 
-  if (connecte === null) return <p className="text-gray-500">Chargement…</p>;
+  if (connecte === null) return <p className="text-[var(--hv-texte-doux)]">Chargement…</p>;
 
   if (!connecte) {
 
@@ -166,7 +166,7 @@ export default function BarsVisites() {
 
       <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-900">
 
-        <p className="font-semibold">{"Connecte-toi pour voir les bars où tu es allé."}</p>
+        <p className="font-semibold">{"Connecte-toi pour voir les lieux où tu es allé."}</p>
 
         <p className="mt-2 text-sm">
 
@@ -198,17 +198,17 @@ export default function BarsVisites() {
 
       {/* LE RÉSUMÉ ET LE PALIER */}
 
-      <section className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-center text-rose-900">
+      <section className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-5 text-center">
 
         <p className="text-4xl font-bold">{nombreBars}</p>
 
-        <p className="text-sm">{nombreBars > 1 ? "bars différents visités" : "bar visité"}</p>
+        <p className="text-sm">{nombreBars > 1 ? "lieux différents visités" : "lieu visité"}</p>
 
         <p className="mt-1 text-xs">{sorties + (sorties > 1 ? " sorties au total" : " sortie au total")}</p>
 
         {palierActuel && (
 
-          <p className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-sm font-semibold">
+          <p className="mt-3 inline-block rounded-full bg-[var(--hv-carte)] px-3 py-1 text-sm font-semibold">
 
             {palierActuel.nom}
 
@@ -224,7 +224,7 @@ export default function BarsVisites() {
 
               (prochainPalier.seuil - nombreBars) +
 
-              (prochainPalier.seuil - nombreBars > 1 ? " bars" : " bar") +
+              (prochainPalier.seuil - nombreBars > 1 ? " lieux" : " lieu") +
 
               " pour devenir « " +
 
@@ -242,9 +242,9 @@ export default function BarsVisites() {
 
       {nombreBars === 0 ? (
 
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-[var(--hv-texte-doux)]">
 
-          {"Tu n'as encore récupéré aucune commande. Dès que tu montres ton QR code au comptoir, le bar apparaîtra ici."}
+          {"Tu n'as encore récupéré aucune commande. Dès que tu montres ton QR code au comptoir, le lieu apparaîtra ici."}
 
         </p>
 
@@ -254,7 +254,7 @@ export default function BarsVisites() {
 
           {bars.map((b) => (
 
-            <li key={b.barId} className="rounded-lg border border-gray-200 bg-white p-3 text-sm">
+            <li key={b.barId} className="rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3 text-sm">
 
               <div className="flex items-start justify-between gap-3">
 
@@ -264,13 +264,13 @@ export default function BarsVisites() {
 
                   {b.adresse && (
 
-                    <span className="block text-xs text-gray-500">{b.adresse}</span>
+                    <span className="block text-xs text-[var(--hv-texte-doux)]">{b.adresse}</span>
 
                   )}
 
                 </span>
 
-                <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs">
+                <span className="shrink-0 rounded-full bg-[var(--hv-carte)] px-2 py-0.5 text-xs">
 
                   {b.visites + (b.visites > 1 ? " visites" : " visite")}
 
@@ -278,7 +278,7 @@ export default function BarsVisites() {
 
               </div>
 
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-[var(--hv-texte-doux)]">
 
                 {"Dernière visite le " +
 

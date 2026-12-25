@@ -1,29 +1,23 @@
 import { supabase } from "./supabase";
 import type { Etablissement } from "./etablissements";
 
-
 export type ResultatBars = { bars: Etablissement[]; erreur: string | null };
 
-
 const COLONNES =
-  "id, nom, adresse, latitude, longitude, type_bar, terrasse, ambiance, horaires, categorie_etab, etiquette, photo_url, horaires_semaine, offres(id, produit, type_boisson, prix_normal, prix_reduit, debut, fin, quantite, categorie, nom_plat), matchs(id, intitule, date_heure)";
-
+  "id, nom, adresse, latitude, longitude, type_bar, terrasse, ambiance, horaires, categorie_etab, etiquette, instagram, photo_url, horaires_semaine, offres(id, produit, type_boisson, prix_normal, prix_reduit, debut, fin, quantite, categorie, nom_plat, genre), matchs(id, intitule, date_heure)";
 
 export async function recupererBars(): Promise<ResultatBars> {
   const maintenant = Date.now();
-
 
   const { data, error } = await supabase
     .from("bars")
     .select(COLONNES)
     .eq("verifie", true);
 
-
   if (error) {
     console.error("Erreur Supabase :", error.message);
     return { bars: [], erreur: error.message };
   }
-
 
   const bars = ((data ?? []) as unknown as Etablissement[])
     .map((bar) => ({
@@ -41,7 +35,6 @@ export async function recupererBars(): Promise<ResultatBars> {
     }))
     // un établissement sans offre en cours n'apparaît pas sur la carte
     .filter((bar) => bar.offres.length > 0);
-
 
   return { bars, erreur: null };
 }

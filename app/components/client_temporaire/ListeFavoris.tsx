@@ -90,7 +90,7 @@ export default function ListeFavoris() {
 
   }
 
-  if (connecte === null) return <p className="text-gray-500">Chargement…</p>;
+  if (connecte === null) return <p className="text-[var(--hv-texte-doux)]">Chargement…</p>;
 
   if (!connecte) {
 
@@ -124,9 +124,9 @@ export default function ListeFavoris() {
 
       {favoris.length === 0 ? (
 
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-[var(--hv-texte-doux)]">
 
-          {"Aucun favori pour l'instant. Appuie sur le cœur d'un bar dans la liste."}
+          {"Aucun favori pour l'instant. Touche le cœur sur la fiche d'un lieu."}
 
         </p>
 
@@ -140,15 +140,15 @@ export default function ListeFavoris() {
 
               key={String(f.bar_id)}
 
-              className="flex items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-3 text-sm"
+              className="flex items-center justify-between gap-2 rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3 text-sm"
 
             >
 
               <span>
 
-                <strong>{f.bars?.nom ?? "Bar"}</strong>
+                <strong>{f.bars?.nom ?? "Lieu"}</strong>
 
-                <span className="block text-xs text-gray-500">{f.bars?.adresse ?? ""}</span>
+                <span className="block text-xs text-[var(--hv-texte-doux)]">{f.bars?.adresse ?? ""}</span>
 
               </span>
 
@@ -158,7 +158,7 @@ export default function ListeFavoris() {
 
                 onClick={() => retirer(f.bar_id)}
 
-                className="shrink-0 rounded-full border border-gray-300 px-3 py-1 text-xs"
+                className="shrink-0 rounded-full border border-[var(--hv-bord)] px-3 py-1 text-xs"
 
               >
 
@@ -179,4 +179,3 @@ export default function ListeFavoris() {
   );
 
 }
-

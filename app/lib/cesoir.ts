@@ -23,6 +23,7 @@ export type ItemCeSoir = {
   categorie: Categorie; // plat, verre ou loisirs : pour le filtre et le losange
   typeBoisson: string | null;
   etiquette: string | null;
+  genre: string | null;
   matchs: { date_heure: string }[];
   titre: string;
   prixNormal: number;
@@ -57,6 +58,7 @@ type OffreProgrammee = {
   quantite: number | null;
   categorie: string | null;
   nom_plat: string | null;
+  genre: string | null;
   bars: BarMini;
 };
 
@@ -83,7 +85,7 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
     supabase
       .from("offres")
       .select(
-        "id, produit, type_boisson, prix_normal, prix_reduit, debut, fin, quantite, categorie, nom_plat, " + BAR
+        "id, produit, type_boisson, prix_normal, prix_reduit, debut, fin, quantite, categorie, nom_plat, genre, " + BAR
       )
       .eq("bars.verifie", true)
       .gt("debut", new Date(maintenant).toISOString())
@@ -119,6 +121,7 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
       categorie: categorieOffre(o.categorie),
       typeBoisson: o.type_boisson,
       etiquette: o.bars.etiquette,
+      genre: o.genre,
       matchs: o.bars.matchs ?? [],
       titre: aUnNomLibre(o.categorie) && o.nom_plat ? o.nom_plat : o.produit,
       prixNormal: o.prix_normal,
@@ -150,6 +153,7 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
       categorie: categorieOffre(m.categorie),
       typeBoisson: m.type_boisson,
       etiquette: m.bars.etiquette,
+      genre: m.genre ?? null,
       matchs: m.bars.matchs ?? [],
       titre: nomModele(m),
       prixNormal: m.prix_normal,

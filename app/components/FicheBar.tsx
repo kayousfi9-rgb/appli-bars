@@ -7,7 +7,8 @@ import Losange from "./Losange";
 import BoutonFavori from "./client_temporaire/BoutonFavori";
 import { nomOffre, type EtablissementAffiche } from "../lib/etablissements";
 import { statutHoraires, stockLibelle } from "../lib/horaires";
-import { boissonAvecAlcool, categorieOffre, infosCategorie } from "../lib/familles";
+import { IconePhoto } from "./Icones";
+import { boissonAvecAlcool, categorieOffre, infosCategorie, libelleGenre } from "../lib/familles";
 import { distanceLisible, majuscule } from "../lib/affichage";
 import { PAIEMENT_EN_LIGNE, POLICE_RETRO } from "../lib/reglages";
 import { dateParis, formatPrix, heureParis } from "../lib/utils";
@@ -36,11 +37,13 @@ export default function FicheBar({ bar, maintenant, aujourdhui, onFermer, onVoir
   ];
 
   const categories = Array.from(new Set(bar.offres.map((o) => categorieOffre(o.categorie))));
-  const tags: string[] = [];
-  if (bar.etiquette) tags.push(majuscule(bar.etiquette));
-  if (bar.type_bar) tags.push(majuscule(bar.type_bar));
-  if (bar.ambiance) tags.push(majuscule(bar.ambiance));
-  if (bar.terrasse) tags.push("Terrasse");
+  const mots: string[] = [];
+  if (bar.etiquette) mots.push(majuscule(bar.etiquette));
+  if (bar.type_bar) mots.push(majuscule(bar.type_bar));
+  if (bar.ambiance) mots.push(majuscule(bar.ambiance));
+  if (bar.terrasse) mots.push("Terrasse");
+  // sans doublon : l'étiquette et le type disent souvent la même chose
+  const tags = Array.from(new Set(mots)).filter((mot) => mot !== "Lieu");
 
   return (
     <div
@@ -107,11 +110,26 @@ export default function FicheBar({ bar, maintenant, aujourdhui, onFermer, onVoir
                 {bar.distanceKm !== null ? " · " + distanceLisible(bar.distanceKm) : ""}
               </p>
             )}
-            {onVoirSurCarte && (
-              <button type="button" onClick={onVoirSurCarte} className="mt-1 py-1 text-[13px] font-medium underline">
-                Voir sur la carte
-              </button>
-            )}
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {onVoirSurCarte && (
+                <button type="button" onClick={onVoirSurCarte} className="py-1 text-[13px] font-medium underline">
+                  Voir sur la carte
+                </button>
+              )}
+              {/* Seulement si le gérant a rempli la case dans « Mon lieu » */}
+              {bar.instagram?.startsWith("https://www.instagram.com/") && (
+                <a
+                  href={bar.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium"
+                  style={{ borderColor: "var(--hv-bord)", background: "var(--hv-carte)" }}
+                >
+                  <IconePhoto taille={16} />
+                  Instagram
+                </a>
+              )}
+            </div>
           </div>
 
           {/* OUVERT / FERMÉ */}
@@ -145,6 +163,9 @@ export default function FicheBar({ bar, maintenant, aujourdhui, onFermer, onVoir
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-[15px] font-semibold leading-snug">{nomOffre(offre)}</p>
+                      {offre.genre && (
+                        <p className="text-xs" style={{ color: "var(--hv-texte-doux)" }}>{libelleGenre(offre.genre)}</p>
+                      )}
                       <p>
                         <strong className="text-lg font-semibold">{formatPrix(offre.prix_reduit)}</strong>{" "}
                         <s className="text-[13px]" style={{ color: "var(--hv-texte-doux)" }}>

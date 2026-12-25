@@ -107,7 +107,7 @@ export default function ConnexionClient() {
               required
             />
             <span className="mt-1 block text-xs text-[var(--hv-texte-doux)]">
-              Réservé aux personnes majeures (18 ans).
+              {"Réservé aux majeurs. On te la demande une seule fois, à cause de l'alcool."}
             </span>
           </label>
         </>
@@ -126,12 +126,12 @@ export default function ConnexionClient() {
 
       <label className="block text-sm">
         <span className="mb-1 block font-medium">
-          Mot de passe (6 caractères minimum)
+          {mode === "inscription" ? "Mot de passe (8 caractères minimum)" : "Mot de passe"}
         </span>
         <input
           type="password"
           required
-          minLength={6}
+          minLength={mode === "inscription" ? 8 : undefined}
           className={champ}
           value={motDePasse}
           onChange={(e) => setMotDePasse(e.target.value)}

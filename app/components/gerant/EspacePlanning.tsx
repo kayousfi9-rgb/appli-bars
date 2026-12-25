@@ -1,29 +1,23 @@
 "use client";
 
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import ModelesRecurrents from "./ModelesRecurrents";
 import DupliquerOffres from "./DupliquerOffres";
-import OffresEnCours from "./offresencours";
-import LiensGerant from "./liensgerant";
-import NouvelleOffre from "./NouvelleOffre";
-
+import CadrePage from "../CadrePage";
+import LiensGerant from "./LiensGerant";
+import { lireLicence, type EtatLicence } from "../../lib/licence";
 
 type Etat =
   | { statut: "chargement" }
   | { statut: "deconnecte" }
   | { statut: "sansbar" }
   | { statut: "erreur"; message: string }
-  | { statut: "pret"; barId: string | number; barNom: string };
-
+  | { statut: "pret"; barId: string | number; barNom: string; licence: EtatLicence };
 
 export default function EspacePlanning() {
   const [etat, setEtat] = useState<Etat>({ statut: "chargement" });
-  // quand on publie une offre, on change ce numéro pour que les listes se relisent
-  const [version, setVersion] = useState(0);
-
 
   useEffect(() => {
     let annule = false;
@@ -49,7 +43,8 @@ export default function EspacePlanning() {
         setEtat({ statut: "sansbar" });
         return;
       }
-      setEtat({ statut: "pret", barId: bar.id, barNom: bar.nom });
+      const licence = await lireLicence(bar.id);
+      if (!annule) setEtat({ statut: "pret", barId: bar.id, barNom: bar.nom, licence });
     }
     charger();
     return () => {
@@ -57,32 +52,23 @@ export default function EspacePlanning() {
     };
   }, []);
 
-
   return (
-    <main className="mx-auto min-h-screen max-w-2xl bg-white p-4 pb-16 text-[#14193C]">
-      <Link href="/gerant" className="text-sm font-semibold text-[#007F77] underline">
-        ← Retour à mon espace
-      </Link>
-      <h1 className="mt-3 text-2xl font-extrabold">Planning des offres</h1>
+    <CadrePage titre="Planning" large>
       <LiensGerant />
-
 
       {etat.statut === "chargement" && <p className="mt-4 text-sm">Chargement…</p>}
 
-
       {etat.statut === "deconnecte" && (
-        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
+        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-sm">
           Tu n'es pas connecté. Va sur <Link href="/gerant" className="font-semibold underline">ton espace gérant</Link>, connecte-toi, puis reviens ici.
         </p>
       )}
 
-
       {etat.statut === "sansbar" && (
-        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
+        <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-sm">
           Aucun établissement n'est rattaché à ton compte. Crée-le d'abord dans ton espace gérant.
         </p>
       )}
-
 
       {etat.statut === "erreur" && (
         <p className="mt-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">
@@ -90,16 +76,16 @@ export default function EspacePlanning() {
         </p>
       )}
 
-
       {etat.statut === "pret" && (
         <>
-          <p className="mt-1 text-sm text-[#5B607E]">{etat.barNom}</p>
-          <NouvelleOffre barId={etat.barId} onPubliee={() => setVersion((v) => v + 1)} />
-          <OffresEnCours key={"en-cours-" + version} barId={etat.barId} />
-          <ModelesRecurrents barId={etat.barId} />
-          <DupliquerOffres key={"dupliquer-" + version} barId={etat.barId} />
+          <p className="mt-4 text-sm text-[var(--hv-texte-doux)]">{etat.barNom}</p>
+          <p className="mt-1 text-sm text-[var(--hv-texte-doux)]">
+            {"Pour publier une nouvelle offre tout de suite, va dans « Mes offres »."}
+          </p>
+          <ModelesRecurrents barId={etat.barId} licence={etat.licence} />
+          <DupliquerOffres barId={etat.barId} />
         </>
       )}
-    </main>
+    </CadrePage>
   );
 }

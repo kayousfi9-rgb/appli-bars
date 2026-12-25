@@ -1,13 +1,10 @@
 "use client";
 
-
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { formatPrix } from "../../lib/utils";
 
-
 type Props = { barId: string | number };
-
 
 type OffrePassee = {
   id: string | number;
@@ -20,12 +17,11 @@ type OffrePassee = {
   quantite: number | null;
   categorie: string | null;
   nom_plat: string | null;
+  genre: string | null;
 };
 
-
 const CHAMP =
-  "w-full rounded-lg border border-[#E7DDC8] bg-white px-3 py-2 text-base text-[#14193C]";
-
+  "w-full rounded-lg border border-[var(--hv-bord)] bg-[var(--hv-fond)] px-3 py-2 text-base text-[var(--hv-texte)]";
 
 function formatJourHeure(iso: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -38,7 +34,6 @@ function formatJourHeure(iso: string): string {
   }).format(new Date(iso));
 }
 
-
 // Transforme un nombre de millisecondes en texte pour le champ date et heure (heure locale du téléphone)
 function versChampLocal(ms: number): string {
   const d = new Date(ms);
@@ -48,12 +43,10 @@ function versChampLocal(ms: number): string {
   );
 }
 
-
 export default function DupliquerOffres({ barId }: Props) {
   const [offres, setOffres] = useState<OffrePassee[]>([]);
   const [chargement, setChargement] = useState(true);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
-
 
   // Le formulaire de duplication (une seule offre à la fois)
   const [ouverte, setOuverte] = useState<string | number | null>(null);
@@ -62,11 +55,10 @@ export default function DupliquerOffres({ barId }: Props) {
   const [quantite, setQuantite] = useState("");
   const [envoi, setEnvoi] = useState(false);
 
-
   const recharger = useCallback(async () => {
     const { data, error } = await supabase
       .from("offres")
-      .select("id, produit, type_boisson, prix_normal, prix_reduit, debut, fin, quantite, categorie, nom_plat")
+      .select("id, produit, type_boisson, prix_normal, prix_reduit, debut, fin, quantite, categorie, nom_plat, genre")
       .eq("bar_id", barId)
       .order("debut", { ascending: false })
       .limit(15);
@@ -78,11 +70,9 @@ export default function DupliquerOffres({ barId }: Props) {
     setChargement(false);
   }, [barId]);
 
-
   useEffect(() => {
     recharger();
   }, [recharger]);
-
 
   function ouvrir(o: OffrePassee) {
     setMessage(null);
@@ -93,7 +83,6 @@ export default function DupliquerOffres({ barId }: Props) {
     setDebut(versChampLocal(Date.now() + 5 * 60 * 1000));
   }
 
-
   function demainMemeHeure(o: OffrePassee) {
     // même heure que l'offre d'origine, mais demain
     const heure = new Date(o.debut);
@@ -103,22 +92,18 @@ export default function DupliquerOffres({ barId }: Props) {
     setDebut(versChampLocal(demain.getTime()));
   }
 
-
   async function publier(e: React.FormEvent, o: OffrePassee) {
     e.preventDefault();
     setMessage(null);
-
 
     const debutMs = new Date(debut).getTime();
     const minutes = Math.floor(Number(duree.replace(",", ".")));
     const qte = quantite.trim() === "" ? null : Math.floor(Number(quantite));
 
-
     if (Number.isNaN(debutMs)) return setMessage({ ok: false, texte: "Choisis une date et une heure de début." });
     if (debutMs < Date.now() - 60 * 1000) return setMessage({ ok: false, texte: "Le début est déjà passé. Choisis une heure à venir." });
     if (!(minutes >= 15 && minutes <= 720)) return setMessage({ ok: false, texte: "La durée doit être entre 15 et 720 minutes." });
     if (qte !== null && !(qte >= 1)) return setMessage({ ok: false, texte: "La quantité doit être 1 ou plus (ou laisse vide)." });
-
 
     setEnvoi(true);
     const { error } = await supabase.from("offres").insert({
@@ -132,49 +117,44 @@ export default function DupliquerOffres({ barId }: Props) {
       quantite: qte,
       categorie: o.categorie,
       nom_plat: o.nom_plat,
+      genre: o.genre,
     });
     setEnvoi(false);
-
 
     if (error) {
       setMessage({ ok: false, texte: "Publication impossible : " + error.message });
       return;
     }
-    setMessage({ ok: true, texte: "C'est publié. Si le début est dans le futur, l'offre apparaît dans l'onglet « Ce soir »." });
+    setMessage({ ok: true, texte: "C'est publié. Si le début est plus tard, l'offre est annoncée dans « Ça arrive bientôt »." });
     setOuverte(null);
     recharger();
   }
 
-
   return (
     <section className="mt-10">
       <h2 className="text-xl font-bold">Republier une offre</h2>
-      <p className="mt-1 text-sm text-[#5B607E]">
+      <p className="mt-1 text-sm text-[var(--hv-texte-doux)]">
         Reprends une de tes dernières offres : tu changes juste le moment (maintenant, ce soir, demain), la durée et la quantité.
       </p>
-
 
       {message && (
         <p className={"mt-3 rounded-lg p-2 text-sm " + (message.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700")}>{message.texte}</p>
       )}
 
-
       <div className="mt-3 space-y-2">
         {chargement && <p className="text-sm">Chargement…</p>}
         {!chargement && offres.length === 0 && (
-          <p className="rounded-xl border border-[#E7DDC8] bg-[#FFF4E2] p-3 text-sm">Tu n'as pas encore publié d'offre.</p>
+          <p className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3 text-sm">Tu n'as pas encore publié d'offre.</p>
         )}
 
-
         {offres.map((o) => (
-          <div key={o.id} className="rounded-xl border border-[#E7DDC8] bg-[#FFF4E2] p-3">
+          <div key={o.id} className="rounded-xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-3">
             <p className="font-bold">{(o.categorie === "plat" || o.categorie === "activite") && o.nom_plat ? o.nom_plat : o.produit}</p>
             <p className="text-sm">{formatPrix(o.prix_reduit) + " au lieu de " + formatPrix(o.prix_normal)}</p>
-            <p className="text-sm text-[#5B607E]">{formatJourHeure(o.debut) + " → " + formatJourHeure(o.fin)}</p>
-
+            <p className="text-sm text-[var(--hv-texte-doux)]">{formatJourHeure(o.debut) + " → " + formatJourHeure(o.fin)}</p>
 
             {ouverte !== o.id ? (
-              <button type="button" onClick={() => ouvrir(o)} className="mt-2 rounded-full border border-[#007F77] px-3 py-1 text-sm font-semibold text-[#007F77]">
+              <button type="button" onClick={() => ouvrir(o)} className="mt-2 rounded-full border border-[var(--hv-accent)] px-3 py-1 text-sm font-semibold text-[var(--hv-accent)]">
                 Republier
               </button>
             ) : (
@@ -184,10 +164,10 @@ export default function DupliquerOffres({ barId }: Props) {
                   <input type="datetime-local" className={CHAMP + " mt-1 font-normal"} value={debut} onChange={(e) => setDebut(e.target.value)} />
                 </label>
                 <div className="flex gap-2 text-sm">
-                  <button type="button" onClick={() => setDebut(versChampLocal(Date.now() + 5 * 60 * 1000))} className="rounded-full border border-[#E7DDC8] bg-white px-3 py-1">
+                  <button type="button" onClick={() => setDebut(versChampLocal(Date.now() + 5 * 60 * 1000))} className="rounded-full border border-[var(--hv-bord)] bg-[var(--hv-carte)] px-3 py-1">
                     Maintenant
                   </button>
-                  <button type="button" onClick={() => demainMemeHeure(o)} className="rounded-full border border-[#E7DDC8] bg-white px-3 py-1">
+                  <button type="button" onClick={() => demainMemeHeure(o)} className="rounded-full border border-[var(--hv-bord)] bg-[var(--hv-carte)] px-3 py-1">
                     Demain, même heure
                   </button>
                 </div>
@@ -202,10 +182,10 @@ export default function DupliquerOffres({ barId }: Props) {
                   </label>
                 </div>
                 <div className="flex gap-2">
-                  <button type="submit" disabled={envoi} className="flex-1 rounded-full bg-[#007F77] px-4 py-2 font-bold text-white disabled:opacity-60">
+                  <button type="submit" disabled={envoi} className="flex-1 rounded-full bg-[var(--hv-bouton-fond)] px-4 py-2 font-bold text-[var(--hv-bouton-texte)] disabled:opacity-60">
                     {envoi ? "Publication…" : "Publier"}
                   </button>
-                  <button type="button" onClick={() => setOuverte(null)} className="rounded-full border border-gray-400 px-4 py-2">
+                  <button type="button" onClick={() => setOuverte(null)} className="rounded-full border border-[var(--hv-bord)] px-4 py-2">
                     Annuler
                   </button>
                 </div>
