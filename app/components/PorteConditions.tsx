@@ -1,10 +1,8 @@
 "use client";
 
-
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { VERSION_CONDITIONS } from "../lib/conditions";
-
 
 // Un écran qui bloque l'application tant que la personne connectée n'a pas accepté
 // les conditions et la politique de confidentialité (version en cours).
@@ -16,7 +14,6 @@ export default function PorteConditions() {
   const [majeur, setMajeur] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-
 
   const verifier = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -41,7 +38,6 @@ export default function PorteConditions() {
     setAfficher(!(types.has("conditions") && types.has("confidentialite")));
   }, []);
 
-
   useEffect(() => {
     void verifier();
     const { data: abonnement } = supabase.auth.onAuthStateChange(() => {
@@ -49,7 +45,6 @@ export default function PorteConditions() {
     });
     return () => abonnement.subscription.unsubscribe();
   }, [verifier]);
-
 
   async function valider() {
     if (!utilisateurId || !accepte) return;
@@ -71,9 +66,7 @@ export default function PorteConditions() {
     setAfficher(false);
   }
 
-
   if (!afficher) return null;
-
 
   return (
     <div
@@ -82,7 +75,7 @@ export default function PorteConditions() {
       aria-labelledby="titre-conditions"
       className="fixed inset-0 z-[3000] flex items-end justify-center bg-black/60 p-3 sm:items-center"
     >
-      <div className="w-full max-w-md rounded-2xl bg-white p-5 text-[#14193C] shadow-xl">
+      <div className="w-full max-w-md rounded-2xl bg-[#E5F2FD] p-5 text-[#143448] shadow-xl">
         <h2 id="titre-conditions" className="text-xl font-extrabold">
           Avant de continuer
         </h2>
@@ -90,11 +83,11 @@ export default function PorteConditions() {
           Pour utiliser Happyvo, merci de lire et d'accepter nos conditions.
         </p>
         <p className="mt-3 text-base">
-          <a href="/conditions" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#007F77] underline">
+          <a href="/conditions" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2B6832] underline">
             Conditions générales d'utilisation et de vente
           </a>
           <br />
-          <a href="/confidentialite" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#007F77] underline">
+          <a href="/confidentialite" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2B6832] underline">
             Politique de confidentialité
           </a>
         </p>
@@ -115,7 +108,7 @@ export default function PorteConditions() {
             className="mt-1 h-5 w-5 shrink-0"
           />
           <span>
-            J'ai 18 ans ou plus <span className="text-sm text-[#5A6080]">(obligatoire pour acheter de l'alcool, facultatif sinon)</span>.
+            J'ai 18 ans ou plus <span className="text-sm text-[#3C5870]">(obligatoire pour acheter de l'alcool, facultatif sinon)</span>.
           </span>
         </label>
         {erreur && <p className="mt-3 text-sm font-semibold text-[#B3261E]">{erreur}</p>}
@@ -123,14 +116,14 @@ export default function PorteConditions() {
           type="button"
           onClick={valider}
           disabled={!accepte || envoi}
-          className="mt-4 w-full rounded-full bg-[#00AAA0] px-4 py-3 text-base font-bold text-white disabled:opacity-40"
+          className="mt-4 w-full rounded-full bg-[#2F7038] px-4 py-3 text-base font-semibold text-white disabled:opacity-40"
         >
           {envoi ? "Enregistrement…" : "Continuer"}
         </button>
         <button
           type="button"
           onClick={() => void supabase.auth.signOut()}
-          className="mt-2 w-full px-4 py-2 text-sm font-semibold text-[#5A6080] underline"
+          className="mt-2 w-full px-4 py-2 text-sm font-semibold text-[#3C5870] underline"
         >
           Je refuse et je me déconnecte
         </button>

@@ -1,15 +1,12 @@
 "use client";
 
-
-export type Onglet = "carte" | "cesoir" | "liste" | "profil";
-
+export type Onglet = "moment" | "carte" | "liste" | "profil";
 
 type Props = {
   actif: Onglet;
   onChange: (onglet: Onglet) => void;
   initiale: string | null; // la lettre affichée dans l'onglet Profil si connecté
 };
-
 
 const ICONE = {
   fill: "none",
@@ -18,7 +15,6 @@ const ICONE = {
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
 };
-
 
 function Icone({ onglet, initiale }: { onglet: Onglet; initiale: string | null }) {
   if (onglet === "carte") {
@@ -29,10 +25,10 @@ function Icone({ onglet, initiale }: { onglet: Onglet; initiale: string | null }
       </svg>
     );
   }
-  if (onglet === "cesoir") {
+  if (onglet === "moment") {
     return (
       <svg width="24" height="24" viewBox="0 0 24 24" {...ICONE} aria-hidden="true">
-        <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+        <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />
       </svg>
     );
   }
@@ -47,7 +43,7 @@ function Icone({ onglet, initiale }: { onglet: Onglet; initiale: string | null }
     return (
       <span
         className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"
-        style={{ background: "var(--hv-pastille)", color: "#FFFFFF" }}
+        style={{ background: "var(--hv-pastille)", color: "var(--hv-bouton-texte)" }}
       >
         {initiale}
       </span>
@@ -61,14 +57,12 @@ function Icone({ onglet, initiale }: { onglet: Onglet; initiale: string | null }
   );
 }
 
-
 const ONGLETS: { id: Onglet; texte: string }[] = [
+  { id: "moment", texte: "En ce moment" },
   { id: "carte", texte: "Carte" },
-  { id: "cesoir", texte: "Ce soir" },
   { id: "liste", texte: "Liste" },
   { id: "profil", texte: "Profil" },
 ];
-
 
 export default function BarreOnglets({ actif, onChange, initiale }: Props) {
   return (
@@ -76,7 +70,7 @@ export default function BarreOnglets({ actif, onChange, initiale }: Props) {
       aria-label="Navigation principale"
       className="absolute inset-x-0 bottom-0 z-[1400] flex border-t"
       style={{
-        background: "var(--hv-fond)",
+        background: "var(--hv-carte)",
         borderColor: "var(--hv-bord)",
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
@@ -89,9 +83,14 @@ export default function BarreOnglets({ actif, onChange, initiale }: Props) {
             type="button"
             onClick={() => onChange(o.id)}
             aria-current={selectionne ? "page" : undefined}
-            className="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-semibold"
-            style={{ color: selectionne ? "var(--hv-accent)" : "var(--hv-texte-doux)" }}
+            className="flex flex-1 flex-col items-center gap-0.5 whitespace-nowrap py-2 text-[11px] font-medium"
+            style={{ color: selectionne ? "var(--hv-texte)" : "var(--hv-texte-doux)" }}
           >
+            <span
+              aria-hidden="true"
+              className="mb-0.5 h-[3px] w-6 rounded-full"
+              style={{ background: selectionne ? "var(--hv-bouton-fond)" : "transparent" }}
+            />
             <Icone onglet={o.id} initiale={initiale} />
             {o.texte}
           </button>

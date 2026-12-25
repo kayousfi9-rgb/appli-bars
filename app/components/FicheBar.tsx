@@ -1,56 +1,33 @@
 "use client";
 
-
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import AcheterAvecAge from "./client_temporaire/AcheterAvecAge";
+import CompteARebours from "./CompteARebours";
+import Losange from "./Losange";
 import BoutonFavori from "./client_temporaire/BoutonFavori";
 import { nomOffre, type EtablissementAffiche } from "../lib/etablissements";
-import { libelleCategorie, statutHoraires, stockLibelle, tempsRestant } from "../lib/horaires";
-import { boissonAvecAlcool, infosFamille } from "../lib/familles";
+import { statutHoraires, stockLibelle } from "../lib/horaires";
+import { boissonAvecAlcool, categorieOffre, infosCategorie } from "../lib/familles";
+import { distanceLisible, majuscule } from "../lib/affichage";
+import { PAIEMENT_EN_LIGNE, POLICE_RETRO } from "../lib/reglages";
 import { dateParis, formatPrix, heureParis } from "../lib/utils";
-
 
 type Props = {
   bar: EtablissementAffiche;
   maintenant: number | null;
   aujourdhui: string;
   onFermer: () => void;
+  onVoirSurCarte?: () => void; // absent quand on est déjà sur la carte
 };
 
-
-function majuscule(texte: string): string {
-  return texte.charAt(0).toUpperCase() + texte.slice(1);
-}
-
-
-// Une petite étiquette (rouge si c'est urgent)
-function Etiquette({ urgent, children }: { urgent: boolean; children: ReactNode }) {
-  return (
-    <span
-      className="rounded-full border px-2 py-1 text-xs font-bold"
-      style={{
-        background: urgent ? "var(--hv-tomate)" : "var(--hv-fond)",
-        color: urgent ? "#FFFFFF" : "var(--hv-texte)",
-        borderColor: urgent ? "var(--hv-tomate)" : "var(--hv-bord)",
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
-
-export default function FicheBar({ bar, maintenant, aujourdhui, onFermer }: Props) {
+export default function FicheBar({ bar, maintenant, aujourdhui, onFermer, onVoirSurCarte }: Props) {
   const [photoCassee, setPhotoCassee] = useState(false);
   const [menuYAller, setMenuYAller] = useState(false);
 
-
   const statut = statutHoraires(bar.horaires_semaine, maintenant);
   const matchCeSoir = bar.matchs.find((m) => dateParis(m.date_heure) === aujourdhui);
-  const famille = infosFamille(bar.categorie_etab);
   const alcool = bar.offres.some((o) => boissonAvecAlcool(o));
   const destination = bar.latitude + "," + bar.longitude;
-
 
   const liensItineraire = [
     { nom: "Google Maps", url: "https://www.google.com/maps/dir/?api=1&destination=" + destination },
@@ -58,17 +35,18 @@ export default function FicheBar({ bar, maintenant, aujourdhui, onFermer }: Prop
     { nom: "Plans (Apple)", url: "https://maps.apple.com/?daddr=" + destination },
   ];
 
-
-  const tags: string[] = [libelleCategorie(bar.categorie_etab)];
+  const categories = Array.from(new Set(bar.offres.map((o) => categorieOffre(o.categorie))));
+  const tags: string[] = [];
   if (bar.etiquette) tags.push(majuscule(bar.etiquette));
   if (bar.type_bar) tags.push(majuscule(bar.type_bar));
   if (bar.ambiance) tags.push(majuscule(bar.ambiance));
   if (bar.terrasse) tags.push("Terrasse");
 
-
   return (
     <div
-      className="hv-fiche absolute inset-x-0 z-[1380] flex max-h-[62vh] flex-col overflow-hidden rounded-t-3xl border-t shadow-2xl"
+      role="dialog"
+      aria-label={"Fiche de " + bar.nom}
+      className="hv-fiche absolute inset-x-0 z-[1380] mx-auto flex max-h-[68vh] max-w-2xl flex-col overflow-hidden rounded-t-3xl border-t shadow-2xl"
       style={{
         bottom: "calc(env(safe-area-inset-bottom) + 64px)",
         background: "var(--hv-fond)",
@@ -80,15 +58,14 @@ export default function FicheBar({ bar, maintenant, aujourdhui, onFermer }: Prop
         type="button"
         onClick={onFermer}
         aria-label="Fermer la fiche"
-        className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold shadow-md"
-        style={{ background: "var(--hv-fond)", color: "var(--hv-texte)" }}
+        className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border text-base"
+        style={{ background: "var(--hv-carte)", borderColor: "var(--hv-bord)" }}
       >
         ✕
       </button>
 
-
       <div className="overflow-y-auto">
-        {/* LA PHOTO */}
+        {/* LA PHOTO, OU LES LOSANGES DU LIEU S'IL N'Y EN A PAS */}
         {bar.photo_url && !photoCassee ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -96,131 +73,141 @@ export default function FicheBar({ bar, maintenant, aujourdhui, onFermer }: Prop
             alt={"Photo de " + bar.nom}
             loading="lazy"
             onError={() => setPhotoCassee(true)}
-            className="h-40 w-full object-cover"
+            className="h-36 w-full object-cover"
           />
         ) : (
           <div
-            className="flex h-24 w-full items-center justify-center text-5xl"
-            style={{ background: famille.couleur }}
+            className="flex h-16 w-full items-center justify-center gap-2"
+            style={{ background: "var(--hv-haut)" }}
             aria-hidden="true"
           >
-            {famille.emoji}
+            {categories.map((c) => (
+              <Losange key={c} couleur={infosCategorie(c).couleur} taille={30} />
+            ))}
           </div>
         )}
 
-
-        <div className="space-y-4 p-4">
-          {/* LE NOM, LE FAVORI, LES ÉTIQUETTES */}
+        <div className="space-y-3 p-4">
+          {/* LE NOM ET L'ADRESSE */}
           <div>
             <div className="flex items-start justify-between gap-3">
-              <h2 className="text-2xl font-bold">{bar.nom}</h2>
+              <h2 className="text-xl leading-tight" style={{ fontFamily: POLICE_RETRO }}>
+                {bar.nom}
+              </h2>
               <BoutonFavori barId={bar.id} />
             </div>
-            <p className="mt-1 text-sm" style={{ color: "var(--hv-texte-doux)" }}>
-              {tags.join(" · ")}
-            </p>
-            {bar.adresse && (
-              <p className="mt-1 text-sm" style={{ color: "var(--hv-texte-doux)" }}>
-                {bar.adresse}
-                {bar.distanceKm !== null ? " · " + bar.distanceKm.toFixed(1).replace(".", ",") + " km" : ""}
+            {tags.length > 0 && (
+              <p className="mt-1 text-[13px]" style={{ color: "var(--hv-texte-doux)" }}>
+                {tags.join(" · ")}
               </p>
+            )}
+            {bar.adresse && (
+              <p className="mt-0.5 text-[13px]" style={{ color: "var(--hv-texte-doux)" }}>
+                {bar.adresse}
+                {bar.distanceKm !== null ? " · " + distanceLisible(bar.distanceKm) : ""}
+              </p>
+            )}
+            {onVoirSurCarte && (
+              <button type="button" onClick={onVoirSurCarte} className="mt-1 py-1 text-[13px] font-medium underline">
+                Voir sur la carte
+              </button>
             )}
           </div>
 
-
           {/* OUVERT / FERMÉ */}
           {statut.etat !== "inconnu" ? (
-            <p
-              className="text-sm font-bold"
-              style={{ color: statut.etat === "ouvert" ? "var(--hv-accent)" : "var(--hv-tomate)" }}
-            >
-              {"● " + statut.texte}
-            </p>
+            <p className="text-[13px] font-semibold">{"● " + statut.texte}</p>
           ) : (
-            bar.horaires && (
-              <p className="text-sm" style={{ color: "var(--hv-texte-doux)" }}>
-                {"🕒 " + bar.horaires}
-              </p>
-            )
+            bar.horaires && <p className="text-[13px]">{"Horaires : " + bar.horaires}</p>
           )}
-
 
           {/* LE MATCH */}
           {matchCeSoir && (
-            <p className="text-sm font-semibold" style={{ color: "var(--hv-accent)" }}>
+            <p className="text-[13px] font-semibold">
               {"⚽ Match ce soir : " + matchCeSoir.intitule + " à " + heureParis(matchCeSoir.date_heure)}
             </p>
           )}
 
-
           {/* LES OFFRES */}
-          <ul className="space-y-3">
+          <ul className="space-y-2">
             {bar.offres.map((offre) => {
-              const reste = tempsRestant(offre.fin, maintenant);
               const stock = stockLibelle(offre.quantite);
+              const infos = infosCategorie(categorieOffre(offre.categorie));
               return (
                 <li
-                  key={offre.id}
-                  className="rounded-2xl border p-3"
-                  style={{ background: "var(--hv-carte)", borderColor: "var(--hv-bord)" }}
+                  key={String(offre.id)}
+                  className="rounded-xl border p-3"
+                  style={{ background: infos.fond, borderColor: "var(--hv-bord)" }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0 font-bold">{nomOffre(offre)}</p>
-                    <p className="shrink-0 text-right">
-                      <strong className="text-lg">{formatPrix(offre.prix_reduit)}</strong>{" "}
-                      <span className="text-sm line-through" style={{ color: "var(--hv-texte-doux)" }}>
-                        {formatPrix(offre.prix_normal)}
-                      </span>
-                    </p>
+                  <div className="flex items-start gap-2">
+                    <span className="mt-0.5">
+                      <Losange couleur={infos.couleur} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-[15px] font-semibold leading-snug">{nomOffre(offre)}</p>
+                      <p>
+                        <strong className="text-lg font-semibold">{formatPrix(offre.prix_reduit)}</strong>{" "}
+                        <s className="text-[13px]" style={{ color: "var(--hv-texte-doux)" }}>
+                          {formatPrix(offre.prix_normal)}
+                        </s>
+                      </p>
+                      {stock && (
+                        <p className={"text-xs " + (stock.urgent ? "font-semibold" : "")}>{stock.texte}</p>
+                      )}
+                    </div>
+                    <CompteARebours fin={offre.fin} />
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {stock && <Etiquette urgent={stock.urgent}>{stock.texte}</Etiquette>}
-                    {reste && <Etiquette urgent={reste.urgent}>{"⏱ " + reste.texte}</Etiquette>}
-                  </div>
-                  <div className="hv-acheter mt-3">
-                    <AcheterAvecAge offreId={String(offre.id)} avecAlcool={boissonAvecAlcool(offre)} />
-                  </div>
+                  {PAIEMENT_EN_LIGNE && (
+                    <div className="hv-acheter mt-3">
+                      <AcheterAvecAge offreId={String(offre.id)} avecAlcool={boissonAvecAlcool(offre)} />
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
 
-
-          {/* Y ALLER */}
-          <div>
-            <button
-              type="button"
-              onClick={() => setMenuYAller(!menuYAller)}
-              className="w-full rounded-full border px-4 py-3 text-base font-bold"
-              style={{ borderColor: "var(--hv-accent)", color: "var(--hv-accent)" }}
-            >
-              {"📍 Y aller"}
-            </button>
-            {menuYAller && (
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {liensItineraire.map((lien) => (
-                  <a
-                    key={lien.nom}
-                    href={lien.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-xl border px-2 py-3 text-center text-sm font-semibold"
-                    style={{ borderColor: "var(--hv-bord)", background: "var(--hv-carte)" }}
-                  >
-                    {lien.nom}
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-
+          {!PAIEMENT_EN_LIGNE && (
+            <p className="text-[13px]" style={{ color: "var(--hv-texte-doux)" }}>
+              {"Montre l'offre au lieu et paie sur place. Paiement dans l'appli bientôt disponible."}
+            </p>
+          )}
 
           {alcool && (
-            <p className="text-center text-xs" style={{ color: "var(--hv-texte-doux)" }}>
+            <p className="text-[11px]" style={{ color: "var(--hv-texte-doux)" }}>
               {"L'abus d'alcool est dangereux pour la santé, à consommer avec modération. Vente d'alcool interdite aux mineurs."}
             </p>
           )}
         </div>
+      </div>
+
+      {/* ALLEZ, J'Y VAIS : toujours visible en bas de la fiche */}
+      <div className="border-t p-3" style={{ borderColor: "var(--hv-bord)", background: "var(--hv-fond)" }}>
+        {menuYAller && (
+          <div className="mb-2 grid grid-cols-3 gap-2">
+            {liensItineraire.map((lien) => (
+              <a
+                key={lien.nom}
+                href={lien.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border px-2 py-2.5 text-center text-[13px] font-medium"
+                style={{ borderColor: "var(--hv-bord)", background: "var(--hv-carte)" }}
+              >
+                {lien.nom}
+              </a>
+            ))}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setMenuYAller(!menuYAller)}
+          aria-expanded={menuYAller}
+          className="w-full rounded-full px-4 py-3 text-base transition-transform active:scale-[0.98]"
+          style={{ background: "var(--hv-bouton-fond)", color: "var(--hv-bouton-texte)", fontFamily: POLICE_RETRO }}
+        >
+          {"Allez, j'y vais"}
+        </button>
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -8,36 +7,22 @@ import { MapContainer, TileLayer, Marker, CircleMarker, useMap, useMapEvents } f
 import type { Position } from "../lib/types";
 import type { EtablissementAffiche } from "../lib/etablissements";
 import { offreUrgente } from "../lib/horaires";
-import { infosFamille } from "../lib/familles";
+import { categorieOffre, infosCategorie } from "../lib/familles";
 import { formatPrix } from "../lib/utils";
-
 
 const CENTRE_PAR_DEFAUT: [number, number] = [48.8412, 2.2995]; // Paris 15e
 
-
-// Les étoiles se regroupent si elles sont à moins de 50 pixels l'une de l'autre
+// Les losanges se regroupent s'ils sont à moins de 50 pixels l'un de l'autre
 const RAYON_REGROUPEMENT = 50;
 // À partir de ce niveau de zoom, plus de regroupement
 const ZOOM_SANS_REGROUPEMENT = 17;
 
-
-// Les couleurs des étoiles (à changer ici, à un seul endroit)
-const COULEURS = {
-  bar: "#00AAA0",
-  urgent: "#E2372D",
-  contour: "#14193C",
-  creme: "#FFF4E2",
-};
-
-
-// Les 5 pointes de l'étoile (dans un carré de 24 sur 24)
-const POINTS_ETOILE = "12.0,2.0 14.9,9.0 22.5,9.6 16.8,14.5 18.5,21.9 12.0,18.0 5.5,21.9 7.2,14.5 1.5,9.6 9.1,9.0";
-
-
-// L'étoile souriante avec le prix en dessous
-function creerIconeEtoile(couleur: string, selectionne: boolean, etiquette: string) {
+// Le losange avec le prix en dessous. Les couleurs viennent d'Explorateur.tsx (clair et sombre).
+function creerIconeLosange(couleur: string, selectionne: boolean, urgent: boolean, etiquette: string) {
   const taille = selectionne ? 56 : 44;
-  const lueur = selectionne ? "drop-shadow(0 0 5px #ffffff)" : "drop-shadow(0 2px 3px rgba(0,0,0,.4))";
+  const lueur = selectionne ? "drop-shadow(0 0 5px #ffffff)" : "drop-shadow(0 1px 2px rgba(20,52,72,.35))";
+  const fond = urgent ? "var(--hv-bouton-fond)" : "var(--hv-carte)";
+  const texte = urgent ? "var(--hv-bouton-texte)" : "var(--hv-texte)";
   return L.divIcon({
     className: "",
     iconSize: [0, 0],
@@ -46,30 +31,26 @@ function creerIconeEtoile(couleur: string, selectionne: boolean, etiquette: stri
       lueur +
       ';">' +
       '<svg width="' + taille + '" height="' + taille + '" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<polygon points="' + POINTS_ETOILE + '" fill="' + couleur + '" stroke="' + COULEURS.contour + '" stroke-width="1.6" stroke-linejoin="round"/>' +
-      '<circle cx="9.6" cy="12.2" r="1" fill="' + COULEURS.creme + '"/>' +
-      '<circle cx="14.4" cy="12.2" r="1" fill="' + COULEURS.creme + '"/>' +
-      '<path d="M9.4 15 Q12 17.6 14.6 15" fill="none" stroke="' + COULEURS.creme + '" stroke-width="1.1" stroke-linecap="round"/>' +
+      '<path d="M12 1.5L20 12L12 22.5L4 12Z" style="fill:' + couleur + ';stroke:var(--hv-carte);stroke-width:1.4;stroke-linejoin:round"/>' +
       "</svg>" +
-      '<span style="margin-top:-4px;background:#ffffff;color:' + COULEURS.contour + ';font-weight:700;font-size:12px;padding:2px 7px;border-radius:999px;border:2px solid ' + COULEURS.contour + ';white-space:nowrap;">' +
+      '<span style="margin-top:-3px;background:' + fond + ";color:" + texte +
+      ';font-family:var(--font-jost),sans-serif;font-weight:600;font-size:12px;line-height:1.3;padding:2px 7px;border-radius:8px;border:1px solid var(--hv-bord);white-space:nowrap;">' +
       etiquette +
       "</span></div>",
   });
 }
 
-
-// Le rond qui regroupe plusieurs étoiles quand on dézoome
+// Le rond qui regroupe plusieurs losanges quand on dézoome
 function creerIconeGroupe(nombre: number) {
   return L.divIcon({
     className: "",
     iconSize: [0, 0],
     html:
-      '<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:999px;background:' + COULEURS.contour + ';color:' + COULEURS.creme + ';border:3px solid ' + COULEURS.bar + ';display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.4);">' +
+      '<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:999px;background:var(--hv-bouton-fond);color:var(--hv-bouton-texte);border:3px solid var(--hv-carte);font-family:var(--font-jost),sans-serif;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px;box-shadow:0 1px 4px rgba(20,52,72,.35);">' +
       nombre +
       "</div>",
   });
 }
-
 
 type Groupe = {
   cle: string;
@@ -78,8 +59,7 @@ type Groupe = {
   lng: number;
 };
 
-
-function MarqueurEtoile({
+function MarqueurLosange({
   bar,
   selectionne,
   maintenant,
@@ -93,14 +73,13 @@ function MarqueurEtoile({
   const prixMin = Math.min(...bar.offres.map((o) => o.prix_reduit));
   const urgent = bar.offres.some((o) => offreUrgente(o.fin, maintenant));
   const etiquette = (bar.matchSoir ? "⚽ " : "") + "dès " + formatPrix(prixMin);
-  const famille = infosFamille(bar.categorie_etab);
+  // le losange prend la couleur de la première offre affichée
+  const couleur = infosCategorie(categorieOffre(bar.offres[0]?.categorie)).couleur;
 
-
-  const icone = useMemo(() => {
-    const couleur = urgent ? COULEURS.urgent : famille.couleur;
-    return creerIconeEtoile(couleur, selectionne, etiquette);
-  }, [urgent, famille.couleur, selectionne, etiquette]);
-
+  const icone = useMemo(
+    () => creerIconeLosange(couleur, selectionne, urgent, etiquette),
+    [couleur, selectionne, urgent, etiquette]
+  );
 
   return (
     <Marker
@@ -112,12 +91,10 @@ function MarqueurEtoile({
   );
 }
 
-
 function MarqueurGroupe({ groupe }: { groupe: Groupe }) {
   const carte = useMap();
   const nombre = groupe.membres.length;
   const icone = useMemo(() => creerIconeGroupe(nombre), [nombre]);
-
 
   return (
     <Marker
@@ -135,7 +112,6 @@ function MarqueurGroupe({ groupe }: { groupe: Groupe }) {
   );
 }
 
-
 // Tous les marqueurs, avec le regroupement selon le zoom
 function Marqueurs({
   bars,
@@ -151,17 +127,14 @@ function Marqueurs({
   const carte = useMap();
   const [zoom, setZoom] = useState(() => carte.getZoom());
 
-
   useMapEvents({
     zoomend: () => setZoom(carte.getZoom()),
     click: () => onSelect(null), // un clic sur la carte ferme la fiche
   });
 
-
   const groupes = useMemo(() => {
     const resultat: Groupe[] = [];
     const cellules: { x: number; y: number; membres: EtablissementAffiche[] }[] = [];
-
 
     const seul = (bar: EtablissementAffiche): Groupe => ({
       cle: "b-" + String(bar.id),
@@ -170,9 +143,8 @@ function Marqueurs({
       lng: bar.longitude,
     });
 
-
     for (const bar of bars) {
-      // l'étoile choisie et le zoom proche : jamais regroupées
+      // le losange choisi et le zoom proche : jamais regroupé
       if (bar.id === selectionId || zoom >= ZOOM_SANS_REGROUPEMENT) {
         resultat.push(seul(bar));
         continue;
@@ -188,7 +160,6 @@ function Marqueurs({
         cellules.push({ x: p.x, y: p.y, membres: [bar] });
       }
     }
-
 
     for (const cellule of cellules) {
       if (cellule.membres.length === 1) {
@@ -206,12 +177,11 @@ function Marqueurs({
     return resultat;
   }, [bars, carte, zoom, selectionId]);
 
-
   return (
     <>
       {groupes.map((groupe) =>
         groupe.membres.length === 1 ? (
-          <MarqueurEtoile
+          <MarqueurLosange
             key={groupe.cle}
             bar={groupe.membres[0]}
             selectionne={groupe.membres[0].id === selectionId}
@@ -225,7 +195,6 @@ function Marqueurs({
     </>
   );
 }
-
 
 // Déplace la carte quand on se localise ou qu'on choisit un établissement
 function Recentrer({
@@ -241,25 +210,21 @@ function Recentrer({
   const cibleLat = cible ? cible.lat : null;
   const cibleLng = cible ? cible.lng : null;
 
-
   useEffect(() => {
     if (posLat !== undefined && posLng !== undefined) carte.flyTo([posLat, posLng], 15);
   }, [posLat, posLng, carte]);
 
-
   useEffect(() => {
     if (cibleLat === null || cibleLng === null) return;
     const zoom = Math.max(carte.getZoom(), 16);
-    // On décale un peu le centre vers le bas pour que l'étoile reste visible au-dessus de la fiche
+    // On décale un peu le centre vers le bas pour que le losange reste visible au-dessus de la fiche
     const point = carte.project([cibleLat, cibleLng], zoom);
-    point.y += carte.getSize().y * 0.2;
+    point.y += carte.getSize().y * 0.32;
     carte.flyTo(carte.unproject(point, zoom), zoom);
   }, [cibleLat, cibleLng, carte]);
 
-
   return null;
 }
-
 
 type Props = {
   bars: EtablissementAffiche[];
@@ -269,10 +234,8 @@ type Props = {
   onSelect: (id: string | number | null) => void;
 };
 
-
 export default function Carte({ bars, position, selectionId, maintenant, onSelect }: Props) {
   const selection = bars.find((b) => b.id === selectionId) ?? null;
-
 
   return (
     <MapContainer
@@ -294,7 +257,7 @@ export default function Carte({ bars, position, selectionId, maintenant, onSelec
         <CircleMarker
           center={[position.lat, position.lng]}
           radius={8}
-          pathOptions={{ color: "#14193C", fillColor: "#00AAA0", fillOpacity: 0.9 }}
+          pathOptions={{ color: "#FFFFFF", weight: 3, fillColor: "#1F5E96", fillOpacity: 1 }}
         />
       )}
       <Marqueurs bars={bars} selectionId={selectionId} maintenant={maintenant} onSelect={onSelect} />

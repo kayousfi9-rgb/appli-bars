@@ -1,44 +1,98 @@
 import Link from "next/link";
+import type { Bloc, SectionTexte } from "../lib/textesLegaux";
 
+export type PartieLegale = { id: string; titre: string; miseAJour?: string; sections: SectionTexte[] };
 
-export type SectionLegale = { titre: string; paragraphes: string[] };
+const RETRO = { fontFamily: "var(--font-righteous), sans-serif" };
 
+// Évite qu'un « ? » ou un « : » se retrouve seul au début d'une ligne
+function propre(texte: string): string {
+  return texte.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+}
 
-type Props = {
-  titre: string;
-  miseAJour: string;
-  introduction?: string;
-  sections: SectionLegale[];
-};
+function AfficherBloc({ bloc }: { bloc: Bloc }) {
+  if (typeof bloc === "string") return <p className="mb-2 leading-relaxed">{propre(bloc)}</p>;
 
+  if ("liste" in bloc) {
+    return (
+      <ul className="mb-2 list-disc space-y-1 pl-5 leading-relaxed">
+        {bloc.liste.map((texte) => (
+          <li key={texte}>{propre(texte)}</li>
+        ))}
+      </ul>
+    );
+  }
 
-// Mise en page commune aux trois pages légales : titre, date, puis des sections numérotées.
-export default function PageLegale({ titre, miseAJour, introduction, sections }: Props) {
+  if ("etapes" in bloc) {
+    return (
+      <ol className="mb-2 list-decimal space-y-1 pl-5 leading-relaxed">
+        {bloc.etapes.map((texte) => (
+          <li key={texte}>{propre(texte)}</li>
+        ))}
+      </ol>
+    );
+  }
+
+  // Un tableau devient une suite d'encadrés, plus facile à lire sur un téléphone
+  const [entetes, ...lignes] = bloc.tableau;
   return (
-    <main className="mx-auto min-h-screen max-w-2xl bg-white px-4 pb-16 pt-4 text-[#14193C]">
-      <Link href="/" className="text-sm font-semibold text-[#007F77] underline">
-        ← Retour à Happyvo
-      </Link>
-      <h1 className="mb-1 mt-3 text-2xl font-extrabold">{titre}</h1>
-      <p className="mb-4 text-sm text-[#5A6080]">Dernière mise à jour : {miseAJour}</p>
-      {introduction && <p className="mb-4 text-base leading-relaxed">{introduction}</p>}
-      {sections.map((section, i) => (
-        <section key={section.titre} className="mb-5">
-          <h2 className="mb-2 text-lg font-bold">
-            {i + 1}. {section.titre}
-          </h2>
-          {section.paragraphes.map((texte, j) => (
-            <p key={j} className="mb-2 text-base leading-relaxed">
-              {texte}
-            </p>
+    <div className="mb-3 space-y-2">
+      {lignes.map((ligne) => (
+        <dl key={ligne[0]} className="rounded-xl border border-[#A3CBE8] bg-[#E5F2FD] p-3">
+          {ligne.map((texte, i) => (
+            <div key={entetes[i]} className={i === 0 ? "font-semibold" : "mt-1"}>
+              <dt className={i === 0 ? "sr-only" : "inline text-[#3C5870]"}>{propre(entetes[i] + " : ")}</dt>
+              <dd className="inline">{propre(texte)}</dd>
+            </div>
           ))}
-        </section>
+        </dl>
       ))}
-      <nav aria-label="Autres documents" className="mt-8 flex flex-wrap gap-3 border-t border-[#DDE0EE] pt-4 text-sm font-semibold text-[#007F77]">
-        <Link href="/conditions" className="underline">Conditions générales</Link>
-        <Link href="/confidentialite" className="underline">Confidentialité</Link>
-        <Link href="/mentions-legales" className="underline">Mentions légales</Link>
-      </nav>
+    </div>
+  );
+}
+
+// La mise en page commune des pages Aide, Conditions, Confidentialité et Mentions légales.
+export default function PageLegale({ parties }: { parties: PartieLegale[] }) {
+  return (
+    <main className="min-h-screen bg-[#CFE7F9] pb-16 text-[15px] text-[#143448]">
+      <div className="bg-[#A9D5F4]">
+        <div className="mx-auto max-w-2xl px-4 py-4">
+          <Link href="/?onglet=profil" className="text-sm font-medium underline">
+            ← Retour au profil
+          </Link>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-2xl px-4">
+        {parties.map((partie) => (
+          <section key={partie.id} id={partie.id} className="scroll-mt-4 pt-6">
+            <h1 className="text-2xl leading-tight" style={RETRO}>
+              {partie.titre}
+            </h1>
+            {partie.miseAJour && (
+              <p className="mt-1 text-sm text-[#3C5870]">{"Dernière mise à jour : " + partie.miseAJour}</p>
+            )}
+            {partie.sections.map((section, i) => (
+              <div key={section.titre || i} className="mt-4">
+                {section.titre !== "" && <h2 className="mb-1.5 text-[17px] font-semibold">{propre(section.titre)}</h2>}
+                {section.blocs.map((bloc, j) => (
+                  <AfficherBloc key={j} bloc={bloc} />
+                ))}
+              </div>
+            ))}
+          </section>
+        ))}
+
+        <nav
+          aria-label="Autres pages"
+          className="mt-8 flex flex-wrap gap-x-4 gap-y-2 border-t border-[#A3CBE8] pt-4 text-sm font-medium"
+        >
+          <Link href="/infos" className="underline">Aide et contact</Link>
+          <Link href="/conditions" className="underline">Conditions</Link>
+          <Link href="/confidentialite" className="underline">Confidentialité</Link>
+          <Link href="/mentions-legales" className="underline">Mentions légales</Link>
+        </nav>
+      </div>
     </main>
   );
 }

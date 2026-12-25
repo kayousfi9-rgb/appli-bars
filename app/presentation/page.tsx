@@ -4,7 +4,7 @@ import PageVitrine, { type SectionVitrine } from "../components/PageVitrine";
 export const metadata: Metadata = {
   title: "Happyvo : les bonnes affaires autour de toi, en direct",
   description:
-    "Découvre les offres du moment près de toi : boissons, plats, sport, bien-être et sorties à prix réduit. Paye dans l'appli, présente ton QR code, profite.",
+    "Découvre les offres du moment près de toi : boissons, plats, sport, bien-être et sorties à prix réduit. Choisis, vas-y, profite.",
   openGraph: {
     title: "Happyvo : les bonnes affaires autour de toi, en direct",
     description: "Offres à durée limitée dans les bars, restaurants et lieux de loisirs près de chez toi.",
@@ -19,27 +19,26 @@ const SECTIONS: SectionVitrine[] = [
   {
     titre: "Comment ça marche",
     points: [
-      "Ouvre la carte : tu vois les offres qui se passent maintenant, près de toi.",
-      "Choisis une offre et paye en quelques secondes dans l'appli.",
-      "Présente ton QR code au comptoir : on le scanne, c'est validé.",
+      "Ouvre l'appli : « En ce moment » te montre les offres en cours, près de toi.",
+      "Choisis une offre et lance l'itinéraire avant la fin du compte à rebours.",
+      "Montre l'offre au lieu et paie sur place. Le paiement dans l'appli arrive bientôt.",
     ],
   },
   {
     titre: "Pour tous tes moments",
-    paragraphes: ["Happyvo ne s'arrête pas aux bars. Il y a trois familles de lieux, trois couleurs sur la carte."],
+    paragraphes: ["Happyvo ne s'arrête pas aux bars. Il y a trois catégories, trois couleurs sur la carte."],
     points: [
-      "Manger et boire : bars, restaurants, cafés, boulangeries, food trucks.",
-      "Sport et bien-être : padel, escalade, spa, cours.",
-      "Sorties : laser game, escape game, bowling, théâtre, cinéma.",
+      "Un plat : restaurants, brasseries, boulangeries, food trucks.",
+      "Un verre : bars, cafés, avec ou sans alcool.",
+      "Sport & loisirs : padel, laser game, escape game, bien-être, spectacle.",
     ],
   },
   {
     titre: "Pensé pour la vraie vie",
     points: [
       "Des offres limitées dans le temps : tu vois combien de temps il reste et combien de places sont disponibles.",
-      "Un onglet « Ce soir » pour préparer ta soirée à l'avance.",
+      "La partie « Ça arrive bientôt » annonce les offres des 12 prochaines heures.",
       "Des favoris et des notifications pour ne pas rater les offres de tes lieux préférés.",
-      "Un problème avec une commande ? Signale-le dans l'appli : le lieu examine ta demande et peut te rembourser.",
     ],
   },
   {
@@ -51,13 +50,13 @@ const SECTIONS: SectionVitrine[] = [
   {
     titre: "Tu tiens un bar, un restaurant, un lieu de loisirs ?",
     paragraphes: [
-      "Remplis ton lieu aux heures creuses et fais connaître tes offres du moment. Tu publies une offre en une minute, tu fixes la quantité et la durée, et tu es payé directement.",
+      "Remplis ton lieu aux heures creuses et fais connaître tes offres du moment. Tu publies une offre en une minute, tu fixes la quantité et la durée.",
     ],
   },
   {
     titre: "Bon à savoir",
     paragraphes: [
-      "Pour réserver une offre, tu crées un compte : il faut avoir 18 ans. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.",
+      "Tu peux regarder les offres sans compte. Pour en créer un, il faut avoir 18 ans. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.",
     ],
   },
 ];

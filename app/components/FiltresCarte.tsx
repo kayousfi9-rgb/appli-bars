@@ -1,45 +1,15 @@
 "use client";
 
-
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import Losange from "./Losange";
 import { formatPrix } from "../lib/utils";
-import { FAMILLES, type Famille } from "../lib/familles";
+import { CATEGORIES, type Categorie } from "../lib/familles";
+import { CRANS_PRIX } from "../lib/reglages";
+import { majuscule } from "../lib/affichage";
 
+export type FiltreCategorie = "tout" | Categorie;
 
-export type FiltreCategorie = "tout" | Famille;
-
-
-type Panneau = "boisson" | "prix" | "ambiance" | "rayon" | null;
-
-
-type Props = {
-  recherche: string;
-  onRecherche: (valeur: string) => void;
-  categorie: FiltreCategorie;
-  onCategorie: (categorie: FiltreCategorie) => void;
-  etiquettes: string[];
-  etiquette: string;
-  onEtiquette: (etiquette: string) => void;
-  boissonsDispo: string[];
-  boissons: string[];
-  onToggleBoisson: (boisson: string) => void;
-  ambiances: string[];
-  ambiance: string;
-  onAmbiance: (ambiance: string) => void;
-  prixPlafond: number;
-  prixMax: number | null;
-  onPrixMax: (prix: number | null) => void;
-  matchSoir: boolean;
-  onMatchSoir: (valeur: boolean) => void;
-  avecPosition: boolean;
-  onLocaliser: () => void;
-  messageGeo: string | null;
-  rayon: number;
-  onRayon: (rayon: number) => void;
-  filtresActifs: boolean;
-  onReinitialiser: () => void;
-};
-
+type Panneau = "boisson" | "genre" | "prix" | "rayon" | null;
 
 const RAYONS = [
   { valeur: 0, libelle: "Partout" },
@@ -50,52 +20,133 @@ const RAYONS = [
   { valeur: 10, libelle: "10 km" },
 ];
 
+// ---------- LA BARRE DE RECHERCHE ----------
 
-function emojiBoisson(boisson: string): string {
-  const emojis: Record<string, string> = {
-    "bière": "🍺",
-    vin: "🍷",
-    cocktail: "🍹",
-    "sans alcool": "🥤",
-  };
-  return emojis[boisson] ?? "🍴";
+export function BarreRecherche({
+  recherche,
+  onRecherche,
+  messageGeo,
+}: {
+  recherche: string;
+  onRecherche: (valeur: string) => void;
+  messageGeo: string | null;
+}) {
+  return (
+    <div className="relative">
+      <div
+        className="flex items-center gap-2 rounded-full border px-4 py-2"
+        style={{ background: "var(--hv-carte)", borderColor: "var(--hv-bord)" }}
+      >
+        <input
+          type="text"
+          value={recherche}
+          onChange={(e) => onRecherche(e.target.value)}
+          placeholder="Rechercher un lieu ou une adresse"
+          aria-label="Rechercher un lieu ou une adresse"
+          className="hv-recherche w-full bg-transparent text-base outline-none"
+          style={{ color: "var(--hv-texte)" }}
+        />
+        {recherche !== "" && (
+          <button
+            type="button"
+            onClick={() => onRecherche("")}
+            aria-label="Effacer la recherche"
+            className="shrink-0 px-1 text-sm"
+            style={{ color: "var(--hv-texte-doux)" }}
+          >
+            ✕
+          </button>
+        )}
+      </div>
+      {messageGeo && (
+        <p
+          role="status"
+          className="mt-2 rounded-xl border px-3 py-2 text-xs"
+          style={{ background: "var(--hv-carte)", borderColor: "var(--hv-bord)", color: "var(--hv-texte)" }}
+        >
+          {messageGeo}
+        </p>
+      )}
+    </div>
+  );
 }
 
+// ---------- LES PETITS RECTANGLES ----------
 
-function majuscule(texte: string): string {
-  return texte.charAt(0).toUpperCase() + texte.slice(1);
-}
-
-
-function Pastille({
-  libelle,
+function Rectangle({
   actif,
   onClick,
+  children,
+  petit = false,
 }: {
-  libelle: string;
   actif: boolean;
   onClick: () => void;
+  children: ReactNode;
+  petit?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="shrink-0 rounded-full border px-3 py-2 text-sm font-semibold shadow-sm"
+      aria-pressed={actif}
+      className={
+        "flex w-full items-center gap-1 rounded-lg border px-1.5 text-left font-medium leading-tight transition-transform active:scale-95 " +
+        (petit ? "min-h-[28px] text-[11px]" : "min-h-[34px] text-xs")
+      }
+      style={{
+        background: actif ? "var(--hv-bouton-fond)" : "var(--hv-carte)",
+        color: actif ? "var(--hv-bouton-texte)" : "var(--hv-texte)",
+        borderColor: actif ? "var(--hv-bouton-fond)" : "var(--hv-bord)",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Choix({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={actif}
+      className="rounded-lg border px-3 py-1.5 text-xs font-medium"
       style={{
         background: actif ? "var(--hv-bouton-fond)" : "var(--hv-fond)",
         color: actif ? "var(--hv-bouton-texte)" : "var(--hv-texte)",
         borderColor: actif ? "var(--hv-bouton-fond)" : "var(--hv-bord)",
       }}
     >
-      {libelle}
+      {children}
     </button>
   );
 }
 
+// ---------- LA COLONNE DE FILTRES (En ce moment, Carte et Liste) ----------
 
-export default function FiltresCarte({
-  recherche,
-  onRecherche,
+type Props = {
+  categorie: FiltreCategorie;
+  onCategorie: (categorie: FiltreCategorie) => void;
+  etiquettes: string[];
+  etiquette: string;
+  onEtiquette: (etiquette: string) => void;
+  boissonsDispo: string[];
+  boissons: string[];
+  onToggleBoisson: (boisson: string) => void;
+  prixMax: number | null;
+  onPrixMax: (prix: number | null) => void;
+  matchSoir: boolean;
+  onMatchSoir: (valeur: boolean) => void;
+  avecPosition: boolean;
+  onLocaliser: () => void;
+  onOublierPosition: () => void;
+  rayon: number;
+  onRayon: (rayon: number) => void;
+  filtresActifs: boolean;
+  onReinitialiser: () => void;
+};
+
+export default function ColonneFiltres({
   categorie,
   onCategorie,
   etiquettes,
@@ -104,17 +155,13 @@ export default function FiltresCarte({
   boissonsDispo,
   boissons,
   onToggleBoisson,
-  ambiances,
-  ambiance,
-  onAmbiance,
-  prixPlafond,
   prixMax,
   onPrixMax,
   matchSoir,
   onMatchSoir,
   avecPosition,
   onLocaliser,
-  messageGeo,
+  onOublierPosition,
   rayon,
   onRayon,
   filtresActifs,
@@ -122,235 +169,194 @@ export default function FiltresCarte({
 }: Props) {
   const [ouvert, setOuvert] = useState<Panneau>(null);
 
-
   function basculer(panneau: Exclude<Panneau, null>) {
     setOuvert(ouvert === panneau ? null : panneau);
   }
-
 
   function choisirCategorie(nouvelle: FiltreCategorie) {
     setOuvert(null);
     onCategorie(nouvelle);
   }
 
+  function toucherPosition() {
+    if (!avecPosition) onLocaliser();
+    basculer("rayon");
+  }
 
+  const dernierCran = CRANS_PRIX.length - 1;
+  const cran = prixMax === null ? dernierCran : Math.max(0, CRANS_PRIX.indexOf(prixMax));
   const libelleRayon = RAYONS.find((r) => r.valeur === rayon)?.libelle ?? "";
-  // les filtres « boisson » et « match » n'ont de sens que pour manger & boire
-  const pourLesBars = categorie === "tout" || categorie === "manger_boire";
-
 
   return (
-    <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-[1350] px-3 pb-2"
-      style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}
-    >
-      {/* LA BARRE DE RECHERCHE */}
-      <div
-        className="pointer-events-auto flex items-center gap-3 rounded-full border px-4 py-3 shadow-md"
-        style={{
-          background: "var(--hv-fond)",
-          borderColor: "var(--hv-bord)",
-          color: "var(--hv-texte)",
-        }}
-      >
-        <span aria-hidden="true">🔍</span>
-        <input
-          type="text"
-          value={recherche}
-          onChange={(e) => onRecherche(e.target.value)}
-          placeholder="Rechercher un lieu ou une adresse"
-          className="w-full bg-transparent text-base outline-none"
-          style={{ color: "var(--hv-texte)" }}
-        />
-        {recherche !== "" && (
+    <div className="relative w-[90px] shrink-0">
+      <div className="flex flex-col gap-1.5" role="group" aria-label="Filtres">
+        <Rectangle actif={categorie === "tout"} onClick={() => choisirCategorie("tout")}>
+          Tout
+        </Rectangle>
+
+        {CATEGORIES.map((c) => (
+          <div key={c.id} className="flex flex-col gap-1">
+            <Rectangle actif={categorie === c.id} onClick={() => choisirCategorie(c.id)}>
+              <Losange couleur={categorie === c.id ? "currentColor" : c.couleur} taille={12} />
+              <span>{c.libelle}</span>
+            </Rectangle>
+            {c.id === "verre" && categorie === "verre" && (
+              <Rectangle petit actif={boissons.length > 0} onClick={() => basculer("boisson")}>
+                {boissons.length > 0 ? "Lequel ? · " + boissons.length : "Lequel ?"}
+              </Rectangle>
+            )}
+            {c.id === "loisirs" && categorie === "loisirs" && etiquettes.length > 0 && (
+              <Rectangle petit actif={etiquette !== "toutes"} onClick={() => basculer("genre")}>
+                <span className="truncate">{etiquette !== "toutes" ? majuscule(etiquette) : "Lequel ?"}</span>
+              </Rectangle>
+            )}
+          </div>
+        ))}
+
+        <Rectangle actif={prixMax !== null} onClick={() => basculer("prix")}>
+          {prixMax !== null ? "Prix ≤ " + prixMax + " €" : "Prix"}
+        </Rectangle>
+
+        <Rectangle actif={matchSoir} onClick={() => onMatchSoir(!matchSoir)}>
+          Match ce soir
+        </Rectangle>
+
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => onRecherche("")}
-            aria-label="Effacer la recherche"
-            className="shrink-0 text-sm"
-            style={{ color: "var(--hv-texte-doux)" }}
+            onClick={toucherPosition}
+            aria-label="Autour de moi : choisir le rayon"
+            aria-expanded={ouvert === "rayon"}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-transform active:scale-95"
+            style={{
+              background: avecPosition ? "var(--hv-bouton-fond)" : "var(--hv-carte)",
+              color: avecPosition ? "var(--hv-bouton-texte)" : "var(--hv-texte)",
+              borderColor: avecPosition ? "var(--hv-bouton-fond)" : "var(--hv-bord)",
+            }}
           >
-            ✕
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="6.5" />
+              <path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" />
+            </svg>
+          </button>
+          {avecPosition && rayon > 0 && (
+            <span className="hv-sur-carte text-[11px] font-medium">{libelleRayon}</span>
+          )}
+        </div>
+
+        {filtresActifs && (
+          <button
+            type="button"
+            onClick={() => {
+              setOuvert(null);
+              onReinitialiser();
+            }}
+            className="hv-sur-carte py-1 text-left text-[11px] font-medium underline"
+          >
+            Effacer
           </button>
         )}
       </div>
 
-
-      {/* LES PASTILLES DE FILTRES */}
-      <div className="hv-defile pointer-events-auto mt-2 flex gap-2 overflow-x-auto pb-1">
-        <Pastille libelle="Tout" actif={categorie === "tout"} onClick={() => choisirCategorie("tout")} />
-        {FAMILLES.map((f) => (
-          <Pastille
-            key={f.id}
-            libelle={f.emoji + " " + f.libelle}
-            actif={categorie === f.id}
-            onClick={() => choisirCategorie(f.id)}
-          />
-        ))}
-        {pourLesBars && (
-          <Pastille
-            libelle={boissons.length > 0 ? "🍹 Boisson · " + boissons.length : "🍹 Boisson"}
-            actif={boissons.length > 0 || ouvert === "boisson"}
-            onClick={() => basculer("boisson")}
-          />
-        )}
-        <Pastille
-          libelle={prixMax !== null ? "💶 Prix ≤ " + formatPrix(prixMax) : "💶 Prix"}
-          actif={prixMax !== null || ouvert === "prix"}
-          onClick={() => basculer("prix")}
-        />
-        <Pastille
-          libelle={ambiance !== "toutes" ? "✨ " + majuscule(ambiance) : "✨ Ambiance"}
-          actif={ambiance !== "toutes" || ouvert === "ambiance"}
-          onClick={() => basculer("ambiance")}
-        />
-        {pourLesBars && (
-          <Pastille
-            libelle="⚽ Match ce soir"
-            actif={matchSoir}
-            onClick={() => onMatchSoir(!matchSoir)}
-          />
-        )}
-        <Pastille libelle="📍 Autour de moi" actif={avecPosition} onClick={onLocaliser} />
-        {avecPosition && (
-          <Pastille
-            libelle={rayon > 0 ? "Rayon " + libelleRayon : "Rayon"}
-            actif={rayon > 0 || ouvert === "rayon"}
-            onClick={() => basculer("rayon")}
-          />
-        )}
-        {filtresActifs && <Pastille libelle="✕ Effacer" actif={false} onClick={onReinitialiser} />}
-      </div>
-
-
-      {/* LES ÉTIQUETTES DE LA FAMILLE CHOISIE (laser game, padel, boulangerie…) */}
-      {categorie !== "tout" && etiquettes.length > 0 && (
-        <div className="hv-defile pointer-events-auto flex gap-2 overflow-x-auto pb-1">
-          <Pastille libelle="Tous" actif={etiquette === "toutes"} onClick={() => onEtiquette("toutes")} />
-          {etiquettes.map((e) => (
-            <Pastille key={e} libelle={majuscule(e)} actif={etiquette === e} onClick={() => onEtiquette(e)} />
-          ))}
-        </div>
-      )}
-
-
-      {/* LE PETIT PANNEAU QUI S'OUVRE SOUS LES PASTILLES */}
+      {/* LE PETIT PANNEAU QUI S'OUVRE À CÔTÉ */}
       {ouvert !== null && (
         <div
-          className="pointer-events-auto mt-2 rounded-2xl border p-4 shadow-lg"
+          className="absolute left-full top-0 z-20 ml-2 rounded-2xl border p-3 shadow-lg"
           style={{
-            background: "var(--hv-fond)",
+            width: "min(250px, calc(100vw - 122px))",
+            background: "var(--hv-carte)",
             borderColor: "var(--hv-bord)",
             color: "var(--hv-texte)",
           }}
         >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold">
+              {ouvert === "boisson" && "Quel verre ?"}
+              {ouvert === "genre" && "Quel loisir ?"}
+              {ouvert === "prix" && "Prix maximum"}
+              {ouvert === "rayon" && "Rayon autour de moi"}
+            </p>
+            <button type="button" onClick={() => setOuvert(null)} aria-label="Fermer" className="px-2 py-1 text-sm">
+              ✕
+            </button>
+          </div>
+
           {ouvert === "boisson" && (
-            <>
-              <p className="mb-3 text-sm font-semibold">Quelle boisson ?</p>
-              <div className="flex flex-wrap gap-2">
-                {boissonsDispo.map((b) => (
-                  <Pastille
-                    key={b}
-                    libelle={emojiBoisson(b) + " " + majuscule(b)}
-                    actif={boissons.includes(b)}
-                    onClick={() => onToggleBoisson(b)}
-                  />
-                ))}
-              </div>
-              <p className="mt-3 text-xs" style={{ color: "var(--hv-texte-doux)" }}>
-                {"Tu peux en choisir plusieurs."}
-              </p>
-            </>
+            <div className="flex flex-wrap gap-2">
+              {boissonsDispo.map((b) => (
+                <Choix key={b} actif={boissons.includes(b)} onClick={() => onToggleBoisson(b)}>
+                  {majuscule(b)}
+                </Choix>
+              ))}
+            </div>
           )}
 
+          {ouvert === "genre" && (
+            <div className="flex flex-wrap gap-2">
+              <Choix actif={etiquette === "toutes"} onClick={() => onEtiquette("toutes")}>
+                Tous
+              </Choix>
+              {etiquettes.map((e) => (
+                <Choix key={e} actif={etiquette === e} onClick={() => onEtiquette(e)}>
+                  {majuscule(e)}
+                </Choix>
+              ))}
+            </div>
+          )}
 
           {ouvert === "prix" && (
             <>
-              <label className="block text-sm font-semibold">
-                {"Prix max : " + formatPrix(prixMax ?? prixPlafond)}
-                <input
-                  type="range"
-                  min={1}
-                  max={prixPlafond}
-                  step={0.5}
-                  value={prixMax ?? prixPlafond}
-                  onChange={(e) => onPrixMax(parseFloat(e.target.value))}
-                  className="mt-3 w-full"
-                  style={{ accentColor: "var(--hv-accent)" }}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  onPrixMax(null);
-                  setOuvert(null);
-                }}
-                className="mt-3 text-sm underline"
-                style={{ color: "var(--hv-texte-doux)" }}
-              >
-                Pas de limite
-              </button>
-            </>
-          )}
-
-
-          {ouvert === "ambiance" && (
-            <>
-              <p className="mb-3 text-sm font-semibold">Quelle ambiance ?</p>
-              <div className="flex flex-wrap gap-2">
-                <Pastille
-                  libelle="Toutes"
-                  actif={ambiance === "toutes"}
-                  onClick={() => {
-                    onAmbiance("toutes");
-                    setOuvert(null);
-                  }}
-                />
-                {ambiances.map((a) => (
-                  <Pastille
-                    key={a}
-                    libelle={majuscule(a)}
-                    actif={ambiance === a}
-                    onClick={() => {
-                      onAmbiance(a);
-                      setOuvert(null);
-                    }}
-                  />
-                ))}
+              <p className="text-lg font-semibold">
+                {prixMax === null ? "Pas de limite" : "Jusqu'à " + formatPrix(prixMax)}
+              </p>
+              <input
+                type="range"
+                min={0}
+                max={dernierCran}
+                step={1}
+                value={cran}
+                onChange={(e) => onPrixMax(CRANS_PRIX[Number(e.target.value)])}
+                aria-label="Prix maximum"
+                aria-valuetext={CRANS_PRIX[cran] + " euros"}
+                className="mt-2 w-full"
+                style={{ accentColor: "var(--hv-bouton-fond)" }}
+              />
+              <div className="flex justify-between text-[11px]" style={{ color: "var(--hv-texte-doux)" }}>
+                <span>{CRANS_PRIX[0] + " €"}</span>
+                <span>{CRANS_PRIX[dernierCran] + " €"}</span>
               </div>
+              {prixMax !== null && (
+                <button type="button" onClick={() => onPrixMax(null)} className="mt-2 text-xs underline">
+                  Pas de limite
+                </button>
+              )}
             </>
           )}
-
 
           {ouvert === "rayon" && (
             <>
-              <p className="mb-3 text-sm font-semibold">{"Jusqu'où ?"}</p>
               <div className="flex flex-wrap gap-2">
                 {RAYONS.map((r) => (
-                  <Pastille
-                    key={r.valeur}
-                    libelle={r.libelle}
-                    actif={rayon === r.valeur}
-                    onClick={() => {
-                      onRayon(r.valeur);
-                      setOuvert(null);
-                    }}
-                  />
+                  <Choix key={r.valeur} actif={rayon === r.valeur} onClick={() => onRayon(r.valeur)}>
+                    {r.libelle}
+                  </Choix>
                 ))}
               </div>
+              {avecPosition && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOublierPosition();
+                    setOuvert(null);
+                  }}
+                  className="mt-3 text-xs underline"
+                >
+                  Ne plus utiliser ma position
+                </button>
+              )}
             </>
           )}
         </div>
-      )}
-
-
-      {messageGeo && (
-        <p
-          className="pointer-events-auto mt-2 rounded-xl px-3 py-2 text-sm shadow"
-          style={{ background: "var(--hv-fond)", color: "var(--hv-texte)" }}
-        >
-          {messageGeo}
-        </p>
       )}
     </div>
   );

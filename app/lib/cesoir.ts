@@ -9,10 +9,10 @@ import {
   type OffreRecurrente,
 } from "./recurrence";
 import type { CategorieEtab } from "./etablissements";
-import { aUnNomLibre } from "./familles";
+import { aUnNomLibre, categorieOffre, type Categorie } from "./familles";
+import { HEURES_A_VENIR } from "./reglages";
 
-
-// Une ligne de l'onglet « Ce soir »
+// Une offre annoncée dans « Ça arrive bientôt » (onglet « En ce moment »)
 export type ItemCeSoir = {
   cle: string;
   barNom: string;
@@ -20,6 +20,10 @@ export type ItemCeSoir = {
   latitude: number;
   longitude: number;
   categorieEtab: CategorieEtab;
+  categorie: Categorie; // plat, verre ou loisirs : pour le filtre et le losange
+  typeBoisson: string | null;
+  etiquette: string | null;
+  matchs: { date_heure: string }[];
   titre: string;
   prixNormal: number;
   prixReduit: number;
@@ -30,9 +34,7 @@ export type ItemCeSoir = {
   recurrence: string | null; // ex : « jeu, ven » si l'offre revient chaque semaine
 };
 
-
 export type ResultatCeSoir = { items: ItemCeSoir[]; erreur: string | null };
-
 
 type BarMini = {
   nom: string;
@@ -40,8 +42,9 @@ type BarMini = {
   latitude: number;
   longitude: number;
   categorie_etab: CategorieEtab;
+  etiquette: string | null;
+  matchs: { date_heure: string }[] | null;
 };
-
 
 type OffreProgrammee = {
   id: string | number;
@@ -57,12 +60,9 @@ type OffreProgrammee = {
   bars: BarMini;
 };
 
-
 type ModeleAvecBar = OffreRecurrente & { bars: BarMini };
 
-
-const BAR = "bars!inner(nom, adresse, latitude, longitude, categorie_etab, verifie)";
-
+const BAR = "bars!inner(nom, adresse, latitude, longitude, categorie_etab, etiquette, verifie, matchs(date_heure))";
 
 function heureParis(iso: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
@@ -72,13 +72,12 @@ function heureParis(iso: string): string {
   }).format(new Date(iso));
 }
 
-
 export async function recupererCeSoir(): Promise<ResultatCeSoir> {
   const maintenant = Date.now();
-  const dans18h = new Date(maintenant + 18 * 60 * 60 * 1000).toISOString();
+  const limiteMs = maintenant + HEURES_A_VENIR * 60 * 60 * 1000;
+  const limite = new Date(limiteMs).toISOString();
   const aujourdhui = dateParis(new Date(maintenant).toISOString());
   const { jour, minutes } = parisMaintenant(maintenant);
-
 
   const [programmees, modeles, generees] = await Promise.all([
     supabase
@@ -88,7 +87,7 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
       )
       .eq("bars.verifie", true)
       .gt("debut", new Date(maintenant).toISOString())
-      .lt("debut", dans18h)
+      .lt("debut", limite)
       .order("debut", { ascending: true }),
     supabase
       .from("offres_recurrentes")
@@ -99,16 +98,13 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
     supabase.from("offres_recurrentes_generees").select("modele_id").eq("jour", aujourdhui),
   ]);
 
-
   const erreur = programmees.error?.message ?? modeles.error?.message ?? generees.error?.message ?? null;
   if (erreur) {
     console.error("Erreur Ce soir :", erreur);
     return { items: [], erreur };
   }
 
-
   const items: ItemCeSoir[] = [];
-
 
   // 1) Les offres déjà programmées (créées à l'avance par le gérant, ou générées automatiquement)
   for (const o of (programmees.data ?? []) as unknown as OffreProgrammee[]) {
@@ -120,6 +116,10 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
       latitude: o.bars.latitude,
       longitude: o.bars.longitude,
       categorieEtab: o.bars.categorie_etab,
+      categorie: categorieOffre(o.categorie),
+      typeBoisson: o.type_boisson,
+      etiquette: o.bars.etiquette,
+      matchs: o.bars.matchs ?? [],
       titre: aUnNomLibre(o.categorie) && o.nom_plat ? o.nom_plat : o.produit,
       prixNormal: o.prix_normal,
       prixReduit: o.prix_reduit,
@@ -131,7 +131,6 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
     });
   }
 
-
   // 2) Les offres récurrentes du jour qui ne sont pas encore générées
   const dejaGenerees = new Set((generees.data ?? []).map((g) => String(g.modele_id)));
   for (const m of (modeles.data ?? []) as unknown as ModeleAvecBar[]) {
@@ -139,6 +138,8 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
     const debutMin = versMinutes(m.heure_debut);
     // seulement celles qui n'ont pas encore commencé
     if (debutMin <= minutes) continue;
+    // et qui commencent dans la fenêtre annoncée
+    if (maintenant + (debutMin - minutes) * 60 * 1000 > limiteMs) continue;
     items.push({
       cle: "modele-" + m.id,
       barNom: m.bars.nom,
@@ -146,6 +147,10 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
       latitude: m.bars.latitude,
       longitude: m.bars.longitude,
       categorieEtab: m.bars.categorie_etab,
+      categorie: categorieOffre(m.categorie),
+      typeBoisson: m.type_boisson,
+      etiquette: m.bars.etiquette,
+      matchs: m.bars.matchs ?? [],
       titre: nomModele(m),
       prixNormal: m.prix_normal,
       prixReduit: m.prix_reduit,
@@ -156,7 +161,6 @@ export async function recupererCeSoir(): Promise<ResultatCeSoir> {
       recurrence: libelleJours(m.jours),
     });
   }
-
 
   items.sort((a, b) => a.debutMs - b.debutMs);
   return { items, erreur: null };

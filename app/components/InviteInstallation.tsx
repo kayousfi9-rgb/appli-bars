@@ -53,35 +53,35 @@ export default function InviteInstallation() {
 
   if (mode === "installee") {
     return (
-      <p className="mx-auto max-w-md px-4 pt-4 text-sm font-semibold text-[#007F77]">
+      <p className="mx-auto max-w-md px-4 text-sm font-semibold text-[var(--hv-accent)]">
         ✓ Happyvo est installée sur cet appareil.
       </p>
     );
   }
 
   return (
-    <section className="mx-auto mt-4 max-w-md rounded-2xl border border-[#DDE0EE] p-4 text-[#14193C]">
-      <h2 className="text-lg font-bold">Installer Happyvo</h2>
+    <section className="mx-auto max-w-md rounded-2xl border border-[var(--hv-bord)] bg-[var(--hv-carte)] p-4 text-[var(--hv-texte)]">
+      <h2 className="text-base font-semibold">Installer Happyvo</h2>
       {evenement ? (
         <>
-          <p className="mt-1 text-base">Ajoute Happyvo à l'écran d'accueil pour l'ouvrir comme une vraie appli.</p>
+          <p className="mt-1 text-sm">Ajoute Happyvo à l'écran d'accueil pour l'ouvrir comme une vraie appli.</p>
           <button
             type="button"
             onClick={installer}
-            className="mt-3 w-full rounded-full bg-[#00AAA0] px-4 py-3 text-base font-bold text-white"
+            className="mt-3 w-full rounded-full bg-[var(--hv-bouton-fond)] px-4 py-3 text-base font-semibold text-[var(--hv-bouton-texte)]"
           >
             Installer Happyvo
           </button>
         </>
       ) : mode === "ios" ? (
-        <ol className="mt-1 list-decimal space-y-1 pl-5 text-base">
+        <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
           <li>Ouvre Happyvo dans Safari.</li>
           <li>Touche le bouton Partager (le carré avec une flèche vers le haut).</li>
           <li>Choisis « Sur l'écran d'accueil », puis « Ajouter ».</li>
           <li>Ouvre ensuite Happyvo depuis son icône : c'est là que les notifications fonctionnent sur iPhone.</li>
         </ol>
       ) : (
-        <p className="mt-1 text-base">
+        <p className="mt-1 text-sm">
           Dans le menu de ton navigateur, choisis « Installer l'application » ou « Ajouter à l'écran d'accueil ».
         </p>
       )}

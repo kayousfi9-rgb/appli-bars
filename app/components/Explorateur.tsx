@@ -1,24 +1,24 @@
 "use client";
 
-
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import CarteDynamique from "./CarteDynamique";
 import BarreOnglets, { type Onglet } from "./BarreOnglets";
-import FiltresCarte, { type FiltreCategorie } from "./FiltresCarte";
+import ColonneFiltres, { BarreRecherche, type FiltreCategorie } from "./FiltresCarte";
+import DecorFestif, { HAUTEUR_DECOR } from "./DecorFestif";
 import ListeBars from "./ListeBars";
 import FicheBar from "./FicheBar";
-import CeSoir from "./Cesoir";
+import EnCeMoment, { type OffreAVenir, type OffreDirecte } from "./EnCeMoment";
 import PageProfil, { type Reglage } from "./client_temporaire/PageProfil";
 import PorteConditions from "./PorteConditions";
-import LiensLegaux from "./LiensLegaux";
 import type { Position } from "../lib/types";
 import type { ItemCeSoir } from "../lib/cesoir";
 import type { Etablissement, EtablissementAffiche } from "../lib/etablissements";
+import { categorieOffre } from "../lib/familles";
+import { POLICE_RETRO } from "../lib/reglages";
 import { dateParis, distanceKm } from "../lib/utils";
-
 
 type Props = {
   bars: Etablissement[];
@@ -28,41 +28,57 @@ type Props = {
   erreurCeSoir: string | null;
 };
 
-
 const BOISSONS_DE_BASE = ["bière", "vin", "cocktail", "sans alcool"];
 const CLE_AFFICHAGE = "happyvo-affichage";
 
-
-// Les couleurs de Happyvo, en clair et en sombre.
+// LES COULEURS DE HAPPYVO, en clair puis en sombre. Tout se règle ici.
 const STYLE = `
 .hv-racine {
-  --hv-fond: #FFFFFF;
-  --hv-carte: #FFF4E2;
-  --hv-texte: #14193C;
-  --hv-texte-doux: #5B607E;
-  --hv-bord: #E7DDC8;
-  --hv-accent: #007F77;
-  --hv-bouton-fond: #007F77;
+  --hv-haut: #A9D5F4;         /* le haut de la page */
+  --hv-fond: #CFE7F9;         /* le fond bleu clair */
+  --hv-carte: #E5F2FD;        /* les encadrés */
+  --hv-carte-verte: #D8ECA8;  /* les encadrés « Un verre » */
+  --hv-texte: #143448;
+  --hv-texte-doux: #3C5870;
+  --hv-bord: #A3CBE8;
+  --hv-accent: #2B6832;       /* les liens */
+  --hv-bouton-fond: #2F7038;  /* boutons, filtre choisi, compte à rebours */
   --hv-bouton-texte: #FFFFFF;
-  --hv-pastille: #007F77;
-  --hv-tomate: #E2372D;
+  --hv-pastille: #2F7038;
+  --hv-vif: #6FAE3A;          /* le vert vif du décor */
+  --hv-plat: #B9472C;         /* losange « Un plat » */
+  --hv-verre: #1D5C94;        /* losange « Un verre » */
+  --hv-loisirs: #3B7324;      /* losange « Sport & loisirs » */
+  --hv-tomate: #A93E25;       /* supprimer, erreurs */
 }
 .hv-racine[data-theme="sombre"] {
-  --hv-fond: #0F1330;
-  --hv-carte: #1B2150;
-  --hv-texte: #FFF4E2;
-  --hv-texte-doux: #AEB3D6;
-  --hv-bord: #2F366B;
-  --hv-accent: #3DD6CB;
-  --hv-bouton-fond: #19C3B8;
-  --hv-bouton-texte: #0F1330;
-  --hv-pastille: #007F77;
+  --hv-haut: #0D263F;
+  --hv-fond: #12304F;
+  --hv-carte: #1F4A72;
+  --hv-carte-verte: #2B5A4C;
+  --hv-texte: #EAF5FF;
+  --hv-texte-doux: #BCD2E4;
+  --hv-bord: #3B6C98;
+  --hv-accent: #BCE07A;
+  --hv-bouton-fond: #A9D65C;
+  --hv-bouton-texte: #12304F;
+  --hv-pastille: #A9D65C;
+  --hv-vif: #A9D65C;
+  --hv-plat: #FFA583;
+  --hv-verre: #9AD0F7;
+  --hv-loisirs: #B5DF7C;
+  --hv-tomate: #FFB59C;
+}
+/* Le fond de carte adouci, pour que les losanges ressortent */
+.hv-carte .leaflet-tile-pane {
+  filter: saturate(0.55) sepia(0.12) brightness(1.04) contrast(0.92);
+}
+.hv-carte .leaflet-container {
+  background: var(--hv-fond);
+  font-family: inherit;
 }
 .hv-racine[data-theme="sombre"] .hv-carte .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
-}
-.hv-racine[data-theme="sombre"] .hv-carte .leaflet-container {
-  background: #1b1f3a;
 }
 .hv-carte .leaflet-bottom {
   margin-bottom: calc(64px + env(safe-area-inset-bottom));
@@ -76,12 +92,34 @@ const STYLE = `
 .hv-defile::-webkit-scrollbar {
   display: none;
 }
+.hv-recherche::placeholder {
+  color: var(--hv-texte-doux);
+  font-size: 14px;
+  opacity: 1;
+}
+/* Les petits textes posés directement sur la carte */
+.hv-flottant .hv-sur-carte {
+  background: var(--hv-carte);
+  border-radius: 8px;
+  padding: 3px 7px;
+}
+@keyframes hv-apparait {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+/* Le bouton favori, à la même taille que les autres textes */
+.hv-racine button[aria-label$="favoris"] {
+  font-size: 14px;
+}
+.hv-apparait {
+  animation: hv-apparait 0.35s ease-out;
+}
 .hv-acheter button {
   width: 100%;
   border-radius: 999px;
   padding: 12px 18px;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   background: var(--hv-bouton-fond);
   color: var(--hv-bouton-texte);
 }
@@ -96,31 +134,23 @@ const STYLE = `
   animation: hv-monte 0.22s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hv-fiche { animation: none; }
+  .hv-fiche, .hv-apparait { animation: none; }
 }
 `;
-
 
 export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCeSoir }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const demande = params.get("onglet");
 
-
+  // « En ce moment » s'ouvre en premier. Un lien peut demander un autre onglet : /?onglet=carte
   const [onglet, setOnglet] = useState<Onglet>(
-    demande === "profil"
-      ? "profil"
-      : demande === "liste"
-        ? "liste"
-        : demande === "cesoir"
-          ? "cesoir"
-          : "carte"
+    demande === "carte" || demande === "liste" || demande === "profil" ? demande : "moment"
   );
   const [recherche, setRecherche] = useState("");
   const [categorie, setCategorie] = useState<FiltreCategorie>("tout");
   const [etiquette, setEtiquette] = useState("toutes");
   const [boissons, setBoissons] = useState<string[]>([]);
-  const [ambiance, setAmbiance] = useState("toutes");
   const [prixMax, setPrixMax] = useState<number | null>(null);
   const [matchSoir, setMatchSoir] = useState(false);
   const [rayon, setRayon] = useState(0); // 0 = partout
@@ -133,21 +163,18 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
   // L'heure actuelle, lue dans un useEffect (jamais pendant le rendu)
   const [maintenant, setMaintenant] = useState<number | null>(null);
 
-
   // Actualisation automatique toutes les 60 secondes (offres « en direct »)
   useEffect(() => {
     const minuteur = setInterval(() => router.refresh(), 60000);
     return () => clearInterval(minuteur);
   }, [router]);
 
-
-  // L'horloge : mise à jour toutes les 30 secondes (compte à rebours, ouvert/fermé, étoiles rouges)
+  // L'horloge : mise à jour toutes les 30 secondes (compte à rebours, ouvert/fermé)
   useEffect(() => {
     setMaintenant(Date.now());
     const minuteur = setInterval(() => setMaintenant(Date.now()), 30000);
     return () => clearInterval(minuteur);
   }, []);
-
 
   // Le réglage d'affichage choisi (clair, sombre, auto) et le réglage du téléphone
   useEffect(() => {
@@ -168,7 +195,6 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
     return () => media.removeEventListener("change", surChangement);
   }, []);
 
-
   // L'initiale affichée dans l'onglet Profil
   useEffect(() => {
     function majInitiale(utilisateur: User | null | undefined) {
@@ -187,9 +213,7 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
     return () => abonnement.subscription.unsubscribe();
   }, []);
 
-
   const sombre = reglage === "sombre" || (reglage === "auto" && systemeSombre);
-
 
   function changerReglage(nouveau: Reglage) {
     setReglage(nouveau);
@@ -200,67 +224,55 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
     }
   }
 
-
   const boissonsDispo = useMemo(() => {
     const dansLesDonnees = bars.flatMap((b) => b.offres.map((o) => o.type_boisson?.toLowerCase()));
     const toutes = [...BOISSONS_DE_BASE, ...dansLesDonnees];
     return Array.from(new Set(toutes.filter((t): t is string => Boolean(t))));
   }, [bars]);
 
-
-  const ambiances = useMemo(() => {
-    const toutes = bars.map((b) => b.ambiance);
-    return Array.from(new Set(toutes.filter((a): a is string => Boolean(a)))).sort();
-  }, [bars]);
-
-
-  // Les étiquettes de la famille choisie (laser game, padel, boulangerie…)
+  // Les genres de loisirs présents (laser game, padel, escape game…)
   const etiquettes = useMemo(() => {
-    const toutes = bars
-      .filter((b) => categorie === "tout" || b.categorie_etab === categorie)
-      .map((b) => (b.etiquette ?? "").trim().toLowerCase());
+    const toutes = [
+      ...bars
+        .filter((b) => b.offres.some((o) => categorieOffre(o.categorie) === "loisirs"))
+        .map((b) => b.etiquette),
+      ...ceSoir.filter((i) => i.categorie === "loisirs").map((i) => i.etiquette),
+    ].map((e) => (e ?? "").trim().toLowerCase());
     return Array.from(new Set(toutes.filter((e) => e !== ""))).sort();
-  }, [bars, categorie]);
+  }, [bars, ceSoir]);
 
-
-  const prixPlafond = useMemo(() => {
-    const prix = bars.flatMap((b) => b.offres.map((o) => o.prix_reduit));
-    return Math.max(5, Math.ceil(Math.max(0, ...prix)));
-  }, [bars]);
-
+  // Le filtre commun aux offres en cours et aux offres à venir
+  const passeLesFiltres = useCallback(
+    (lieu: {
+      nom: string;
+      adresse: string | null;
+      etiquette: string | null;
+      matchs: { date_heure: string }[];
+      distance: number | null;
+    }): boolean => {
+      const mot = recherche.trim().toLowerCase();
+      const texte = (lieu.nom + " " + (lieu.adresse ?? "") + " " + (lieu.etiquette ?? "")).toLowerCase();
+      if (mot && !texte.includes(mot)) return false;
+      if (etiquette !== "toutes" && (lieu.etiquette ?? "").trim().toLowerCase() !== etiquette) return false;
+      if (matchSoir && !lieu.matchs.some((m) => dateParis(m.date_heure) === aujourdhui)) return false;
+      if (rayon > 0 && lieu.distance !== null && lieu.distance > rayon) return false;
+      return true;
+    },
+    [recherche, etiquette, matchSoir, rayon, aujourdhui]
+  );
 
   const barsAffiches: EtablissementAffiche[] = useMemo(() => {
     const resultat: EtablissementAffiche[] = [];
-    const mot = recherche.trim().toLowerCase();
-
-
     for (const bar of bars) {
-      if (categorie !== "tout" && bar.categorie_etab !== categorie) continue;
-      if (etiquette !== "toutes" && (bar.etiquette ?? "").trim().toLowerCase() !== etiquette) continue;
-
-
-      if (mot) {
-        const texte = (bar.nom + " " + (bar.adresse ?? "") + " " + (bar.etiquette ?? "")).toLowerCase();
-        if (!texte.includes(mot)) continue;
-      }
-      if (ambiance !== "toutes" && bar.ambiance !== ambiance) continue;
-
-
-      const matchCeSoir = bar.matchs.some((m) => dateParis(m.date_heure) === aujourdhui);
-      if (matchSoir && !matchCeSoir) continue;
-
-
-      const distance = position
-        ? distanceKm(position, { lat: bar.latitude, lng: bar.longitude })
-        : null;
-      if (rayon > 0 && distance !== null && distance > rayon) continue;
-
+      const distance = position ? distanceKm(position, { lat: bar.latitude, lng: bar.longitude }) : null;
+      if (!passeLesFiltres({ ...bar, distance })) continue;
 
       const offres = bar.offres
         .filter(
           (o) =>
             // une offre terminée disparaît tout de suite, sans attendre l'actualisation
             (maintenant === null || new Date(o.fin).getTime() > maintenant) &&
+            (categorie === "tout" || categorieOffre(o.categorie) === categorie) &&
             (boissons.length === 0 ||
               (o.type_boisson !== null && boissons.includes(o.type_boisson.toLowerCase()))) &&
             o.prix_reduit <= (prixMax ?? Infinity)
@@ -268,32 +280,60 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
         .sort((a, b) => a.prix_reduit - b.prix_reduit);
       if (offres.length === 0) continue;
 
-
+      const matchCeSoir = bar.matchs.some((m) => dateParis(m.date_heure) === aujourdhui);
       resultat.push({ ...bar, offres, distanceKm: distance, matchSoir: matchCeSoir });
     }
-
 
     return resultat.sort((a, b) =>
       a.distanceKm !== null && b.distanceKm !== null
         ? a.distanceKm - b.distanceKm
         : a.offres[0].prix_reduit - b.offres[0].prix_reduit
     );
-  }, [bars, recherche, categorie, etiquette, boissons, ambiance, prixMax, matchSoir, rayon, position, aujourdhui, maintenant]);
+  }, [bars, passeLesFiltres, categorie, boissons, prixMax, position, aujourdhui, maintenant]);
 
+  // « En ce moment » : une ligne par offre. La plus proche d'abord si on connaît la position,
+  // sinon celle qui se termine le plus tôt.
+  const offresEnCours: OffreDirecte[] = useMemo(
+    () =>
+      barsAffiches
+        .flatMap((bar) => bar.offres.map((offre) => ({ bar, offre })))
+        .sort(
+          (a, b) =>
+            (a.bar.distanceKm ?? 0) - (b.bar.distanceKm ?? 0) ||
+            new Date(a.offre.fin).getTime() - new Date(b.offre.fin).getTime()
+        ),
+    [barsAffiches]
+  );
+
+  // « Ça arrive bientôt » : les mêmes filtres s'appliquent
+  const offresAVenir: OffreAVenir[] = useMemo(
+    () =>
+      ceSoir
+        .map((item) => ({
+          ...item,
+          distanceKm: position ? distanceKm(position, { lat: item.latitude, lng: item.longitude }) : null,
+        }))
+        .filter(
+          (item) =>
+            passeLesFiltres({ ...item, nom: item.barNom, distance: item.distanceKm }) &&
+            (categorie === "tout" || item.categorie === categorie) &&
+            (boissons.length === 0 ||
+              (item.typeBoisson !== null && boissons.includes(item.typeBoisson.toLowerCase()))) &&
+            item.prixReduit <= (prixMax ?? Infinity)
+        ),
+    [ceSoir, passeLesFiltres, categorie, boissons, prixMax, position]
+  );
 
   const selection = barsAffiches.find((b) => b.id === selectionId) ?? null;
-
 
   const filtresActifs =
     recherche !== "" ||
     categorie !== "tout" ||
     etiquette !== "toutes" ||
     boissons.length > 0 ||
-    ambiance !== "toutes" ||
     prixMax !== null ||
     matchSoir ||
     rayon > 0;
-
 
   function basculerBoisson(boisson: string) {
     setBoissons((avant) =>
@@ -301,17 +341,11 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
     );
   }
 
-
   function changerCategorie(nouvelle: FiltreCategorie) {
     setCategorie(nouvelle);
     setEtiquette("toutes");
-    if (nouvelle === "sport_bienetre" || nouvelle === "sorties") {
-      // ces deux filtres n'ont pas de sens pour le sport, le bien-être et les sorties
-      setBoissons([]);
-      setMatchSoir(false);
-    }
+    setBoissons([]);
   }
-
 
   function localiser() {
     if (!("geolocation" in navigator)) {
@@ -332,37 +366,69 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
     );
   }
 
+  function oublierPosition() {
+    setPosition(null);
+    setRayon(0);
+    setMessageGeo(null);
+  }
 
   function reinitialiser() {
     setRecherche("");
     setCategorie("tout");
     setEtiquette("toutes");
     setBoissons([]);
-    setAmbiance("toutes");
     setPrixMax(null);
     setMatchSoir(false);
     setRayon(0);
     setSelectionId(null);
   }
 
+  function changerOnglet(nouveau: Onglet) {
+    setSelectionId(null);
+    setOnglet(nouveau);
+  }
 
   function voirSurLaCarte(id: string | number) {
     setSelectionId(id);
     setOnglet("carte");
   }
 
+  const barreRecherche = (
+    <BarreRecherche recherche={recherche} onRecherche={setRecherche} messageGeo={messageGeo} />
+  );
 
-  const mots = ["lieu", "lieux"];
-
+  // La même colonne de filtres dans En ce moment, Carte et Liste
+  const colonneFiltres = (
+    <ColonneFiltres
+      categorie={categorie}
+      onCategorie={changerCategorie}
+      etiquettes={etiquettes}
+      etiquette={etiquette}
+      onEtiquette={setEtiquette}
+      boissonsDispo={boissonsDispo}
+      boissons={boissons}
+      onToggleBoisson={basculerBoisson}
+      prixMax={prixMax}
+      onPrixMax={setPrixMax}
+      matchSoir={matchSoir}
+      onMatchSoir={setMatchSoir}
+      avecPosition={position !== null}
+      onLocaliser={localiser}
+      onOublierPosition={oublierPosition}
+      rayon={rayon}
+      onRayon={setRayon}
+      filtresActifs={filtresActifs}
+      onReinitialiser={reinitialiser}
+    />
+  );
 
   return (
     <div
       data-theme={sombre ? "sombre" : "clair"}
-      className="hv-racine fixed inset-0 overflow-hidden"
-      style={{ background: "var(--hv-fond)", color: "var(--hv-texte)" }}
+      className="hv-racine fixed inset-0 overflow-hidden text-left"
+      style={{ background: "var(--hv-fond)", color: "var(--hv-texte)", colorScheme: sombre ? "dark" : "light" }}
     >
       <style>{STYLE}</style>
-
 
       {/* LA CARTE, TOUJOURS PRÉSENTE, EN PLEIN ÉCRAN */}
       <div className="hv-carte absolute inset-0">
@@ -375,154 +441,117 @@ export default function Explorateur({ bars, aujourdhui, erreur, ceSoir, erreurCe
         />
       </div>
 
-
-      {/* LES FILTRES QUI FLOTTENT (onglets Carte et Liste) */}
-      {(onglet === "carte" || onglet === "liste") && (
-        <FiltresCarte
-          recherche={recherche}
-          onRecherche={setRecherche}
-          categorie={categorie}
-          onCategorie={changerCategorie}
-          etiquettes={etiquettes}
-          etiquette={etiquette}
-          onEtiquette={setEtiquette}
-          boissonsDispo={boissonsDispo}
-          boissons={boissons}
-          onToggleBoisson={basculerBoisson}
-          ambiances={ambiances}
-          ambiance={ambiance}
-          onAmbiance={setAmbiance}
-          prixPlafond={prixPlafond}
-          prixMax={prixMax}
-          onPrixMax={setPrixMax}
-          matchSoir={matchSoir}
-          onMatchSoir={setMatchSoir}
-          avecPosition={position !== null}
-          onLocaliser={localiser}
-          messageGeo={messageGeo}
-          rayon={rayon}
-          onRayon={setRayon}
-          filtresActifs={filtresActifs}
-          onReinitialiser={reinitialiser}
-        />
-      )}
-
-
-      {/* SUR LA CARTE : le compteur, le bouton « Me localiser », les messages */}
+      {/* L'ONGLET CARTE : la recherche et les filtres flottent par-dessus */}
       {onglet === "carte" && (
         <>
+          <div
+            className="hv-flottant pointer-events-none absolute inset-x-0 top-0 z-[1350] px-3"
+            style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}
+          >
+            <div className="pointer-events-auto mx-auto max-w-2xl">{barreRecherche}</div>
+            <div className="pointer-events-auto mt-2 w-fit">{colonneFiltres}</div>
+          </div>
+
           {selection === null && (
-            <>
-              <p
-                className="absolute left-3 z-[1350] rounded-full px-3 py-1.5 text-xs font-semibold shadow-md"
-                style={{
-                  bottom: "calc(env(safe-area-inset-bottom) + 80px)",
-                  background: "var(--hv-fond)",
-                  color: "var(--hv-texte)",
-                }}
-              >
-                {barsAffiches.length +
-                  (barsAffiches.length > 1 ? " " + mots[1] : " " + mots[0]) +
-                  " avec une offre en cours"}
-              </p>
-              <button
-                type="button"
-                onClick={localiser}
-                aria-label="Me localiser"
-                className="absolute right-3 z-[1350] flex h-12 w-12 items-center justify-center rounded-full border shadow-lg"
-                style={{
-                  bottom: "calc(env(safe-area-inset-bottom) + 108px)",
-                  background: "var(--hv-fond)",
-                  borderColor: "var(--hv-bord)",
-                  color: "var(--hv-accent)",
-                }}
-              >
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="7" />
-                  <circle cx="12" cy="12" r="2" />
-                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-                </svg>
-              </button>
-            </>
-          )}
-          {barsAffiches.length === 0 && (
             <p
-              className="pointer-events-none absolute inset-x-6 top-1/2 z-[1350] -translate-y-1/2 rounded-2xl px-4 py-3 text-center text-sm font-semibold shadow-lg"
-              style={{ background: "var(--hv-fond)", color: "var(--hv-texte)" }}
+              className="absolute left-3 z-[1340] rounded-lg px-2.5 py-1 text-xs font-medium"
+              style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)", background: "var(--hv-carte)" }}
+            >
+              {barsAffiches.length + (barsAffiches.length > 1 ? " lieux" : " lieu") + " avec une offre en cours"}
+            </p>
+          )}
+
+          {barsAffiches.length === 0 && !erreur && (
+            <p
+              className="pointer-events-none absolute left-[114px] right-4 top-1/2 z-[1340] rounded-xl border p-3 text-sm"
+              style={{ background: "var(--hv-carte)", borderColor: "var(--hv-bord)" }}
             >
               {bars.length === 0
                 ? "Aucune offre en cours pour le moment. Reviens vite !"
                 : "Aucun lieu ne correspond à ces filtres. Essaie d'en enlever un."}
             </p>
           )}
+
+          {erreur && (
+            <p
+              className="absolute left-[114px] right-4 top-1/2 z-[1340] rounded-xl border p-3 text-sm"
+              style={{ background: "var(--hv-carte)", borderColor: "var(--hv-bord)" }}
+            >
+              {"Impossible de charger les offres : " + erreur}
+            </p>
+          )}
         </>
       )}
 
-
-      {erreur && (
-        <p
-          className="absolute inset-x-3 z-[1350] rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700"
-          style={{ bottom: "calc(env(safe-area-inset-bottom) + 130px)" }}
+      {/* LES ONGLETS EN CE MOMENT ET LISTE : même haut de page, mêmes filtres */}
+      {(onglet === "moment" || onglet === "liste") && (
+        <div
+          className="absolute inset-0 z-[1300] flex flex-col"
+          style={{ background: "var(--hv-fond)", paddingBottom: "calc(env(safe-area-inset-bottom) + 64px)" }}
         >
-          {"Impossible de charger les offres : " + erreur}
-        </p>
+          <header
+            className="relative shrink-0 px-4 pb-3"
+            style={{
+              background: "var(--hv-haut)",
+              paddingTop: "calc(env(safe-area-inset-top) + " + (14 + HAUTEUR_DECOR) + "px)",
+            }}
+          >
+            <DecorFestif />
+            <div className="relative mx-auto max-w-2xl">
+              <h1 className="mb-2 text-[22px] leading-tight" style={{ fontFamily: POLICE_RETRO }}>
+                {onglet === "moment" ? "En ce moment" : "Liste"}
+              </h1>
+              {barreRecherche}
+            </div>
+          </header>
+
+          <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 gap-2.5 px-3">
+            <div className="relative z-10 pt-3">{colonneFiltres}</div>
+            <main className="min-w-0 flex-1 overflow-y-auto pb-6 pt-3">
+              {onglet === "moment" ? (
+                <EnCeMoment
+                  enCours={offresEnCours}
+                  aVenir={offresAVenir}
+                  erreur={erreur}
+                  erreurAVenir={erreurCeSoir}
+                  filtresActifs={filtresActifs}
+                  maintenant={maintenant}
+                  onChoisir={setSelectionId}
+                />
+              ) : (
+                <ListeBars
+                  bars={barsAffiches}
+                  aucuneOffre={bars.length === 0}
+                  aujourdhui={aujourdhui}
+                  onChoisir={setSelectionId}
+                  onVoirSurCarte={voirSurLaCarte}
+                />
+              )}
+            </main>
+          </div>
+        </div>
       )}
 
-
       {/* LA FICHE QUI MONTE DU BAS */}
-      {onglet === "carte" && selection !== null && (
+      {onglet !== "profil" && selection !== null && (
         <FicheBar
           key={String(selection.id)}
           bar={selection}
           maintenant={maintenant}
           aujourdhui={aujourdhui}
           onFermer={() => setSelectionId(null)}
+          onVoirSurCarte={onglet === "carte" ? undefined : () => voirSurLaCarte(selection.id)}
         />
       )}
-
-
-      {/* L'ONGLET LISTE */}
-      {onglet === "liste" && (
-        <ListeBars
-          bars={barsAffiches}
-          aucuneOffre={bars.length === 0}
-          aujourdhui={aujourdhui}
-          onVoirSurCarte={voirSurLaCarte}
-        />
-      )}
-
-
-      {/* L'ONGLET CE SOIR */}
-      {onglet === "cesoir" && (
-        <CeSoir items={ceSoir} erreur={erreurCeSoir} maintenant={maintenant} />
-      )}
-
 
       {/* L'ONGLET PROFIL */}
-      {onglet === "profil" && (
-        <>
-          <PageProfil reglage={reglage} onReglage={changerReglage} />
-          <LiensLegaux />
-        </>
-      )}
-
+      {onglet === "profil" && <PageProfil reglage={reglage} onReglage={changerReglage} />}
 
       {/* L'ÉCRAN D'ACCEPTATION DES CONDITIONS (seulement si besoin) */}
       <PorteConditions />
 
-
       {/* LA BARRE D'ONGLETS, TOUJOURS EN BAS */}
-      <BarreOnglets actif={onglet} onChange={setOnglet} initiale={initiale} />
+      <BarreOnglets actif={onglet} onChange={changerOnglet} initiale={initiale} />
     </div>
   );
 }
-

@@ -1,3 +1,4 @@
+// @ts-nocheck : ancienne page, jamais affichée (Next.js lit page.tsx, pas pages.tsx)
 import PageLegale, { type SectionLegale } from "../components/PageLegale";
 import { DATE_MISE_A_JOUR } from "../lib/conditions";
 

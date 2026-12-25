@@ -14,6 +14,8 @@ type Props = {
 const ETOILE =
   "M-20.9 -148.5 Q15.2 -20.1 148.5 -20.9 Q20.1 15.2 20.9 148.5 Q-15.2 20.1 -148.5 20.9 Q-20.1 -15.2 -20.9 -148.5 Z";
 
+const RETRO = { fontFamily: "var(--font-righteous), sans-serif" };
+
 function Etoile() {
   return (
     <svg aria-hidden="true" width="44" height="44" viewBox="-175 -175 360 360" style={{ overflow: "visible" }}>
@@ -29,13 +31,13 @@ function Etoile() {
 // Mise en page commune des pages publiques : un bandeau, des boutons, des sections.
 export default function PageVitrine({ titre, accroche, boutons, sections }: Props) {
   return (
-    <main className="mx-auto min-h-screen max-w-2xl bg-white pb-16 text-[#14193C]">
-      <header className="bg-[#00AAA0] px-5 pb-8 pt-10 text-white">
+    <main className="mx-auto min-h-screen max-w-2xl bg-[#CFE7F9] pb-16 text-[#143448]">
+      <header className="bg-[#A9D5F4] px-5 pb-8 pt-10">
         <div className="flex items-center gap-3">
           <Etoile />
-          <p className="text-lg font-extrabold uppercase tracking-wide">Happyvo</p>
+          <p className="text-xl" style={RETRO}>Happyvo</p>
         </div>
-        <h1 className="mt-4 text-3xl font-extrabold leading-tight">{titre}</h1>
+        <h1 className="mt-4 text-3xl leading-tight" style={RETRO}>{titre}</h1>
         <p className="mt-3 text-lg leading-snug">{accroche}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           {boutons.map((bouton) => (
@@ -44,8 +46,8 @@ export default function PageVitrine({ titre, accroche, boutons, sections }: Prop
               href={bouton.lien}
               className={
                 bouton.principal
-                  ? "rounded-full bg-white px-5 py-3 text-base font-bold text-[#007F77]"
-                  : "rounded-full border-2 border-white px-5 py-3 text-base font-bold text-white"
+                  ? "rounded-full bg-[#2F7038] px-5 py-3 text-base font-semibold text-white"
+                  : "rounded-full border-2 border-[#2F7038] px-5 py-3 text-base font-semibold text-[#143448]"
               }
             >
               {bouton.texte}
@@ -57,7 +59,7 @@ export default function PageVitrine({ titre, accroche, boutons, sections }: Prop
       <div className="px-5 pt-6">
         {sections.map((section) => (
           <section key={section.titre} className="mb-7">
-            <h2 className="mb-2 text-xl font-extrabold">{section.titre}</h2>
+            <h2 className="mb-2 text-lg font-semibold">{section.titre}</h2>
             {section.paragraphes?.map((texte, i) => (
               <p key={i} className="mb-2 text-base leading-relaxed">
                 {texte}
@@ -67,7 +69,7 @@ export default function PageVitrine({ titre, accroche, boutons, sections }: Prop
               <ul className="mt-1 space-y-2">
                 {section.points.map((point) => (
                   <li key={point} className="flex gap-3 text-base leading-relaxed">
-                    <span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-[#00AAA0]" />
+                    <span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rotate-45 bg-[#2F7038]" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -78,7 +80,7 @@ export default function PageVitrine({ titre, accroche, boutons, sections }: Prop
 
         <nav
           aria-label="Liens utiles"
-          className="mt-8 flex flex-wrap gap-x-4 gap-y-2 border-t border-[#DDE0EE] pt-4 text-sm font-semibold text-[#007F77]"
+          className="mt-8 flex flex-wrap gap-x-4 gap-y-2 border-t border-[#A3CBE8] pt-4 text-sm font-semibold text-[#2B6832]"
         >
           <Link href="/" className="underline">Ouvrir l'appli</Link>
           <Link href="/presentation" className="underline">À propos</Link>
