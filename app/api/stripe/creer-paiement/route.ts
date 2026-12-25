@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
 
     },
 
-    success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/paiement-succes`,
+    success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/paiement-sucess`,
 
     cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/paiement-annule`,
 

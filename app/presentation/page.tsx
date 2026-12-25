@@ -4,7 +4,7 @@ import PageVitrine, { type SectionVitrine } from "../components/PageVitrine";
 export const metadata: Metadata = {
   title: "Happyvo : les bonnes affaires autour de toi, en direct",
   description:
-    "Découvre les offres du moment près de toi : boissons, plats, sport, bien-être et sorties à prix réduit. Choisis, vas-y, profite.",
+    "Découvre les offres du moment près de toi : boissons, plats, sport, bien-être et sorties à prix réduit. Paie dans l'appli, présente ton QR code, profite.",
   openGraph: {
     title: "Happyvo : les bonnes affaires autour de toi, en direct",
     description: "Offres à durée limitée dans les bars, restaurants et lieux de loisirs près de chez toi.",
@@ -20,8 +20,8 @@ const SECTIONS: SectionVitrine[] = [
     titre: "Comment ça marche",
     points: [
       "Ouvre l'appli : « En ce moment » te montre les offres en cours, près de toi.",
-      "Choisis une offre et lance l'itinéraire avant la fin du compte à rebours.",
-      "Montre l'offre au lieu et paie sur place. Le paiement dans l'appli arrive bientôt.",
+      "Choisis une offre et paie en quelques secondes dans l'appli.",
+      "Présente ton QR code au comptoir : on le scanne, c'est validé.",
     ],
   },
   {
@@ -56,7 +56,7 @@ const SECTIONS: SectionVitrine[] = [
   {
     titre: "Bon à savoir",
     paragraphes: [
-      "Tu peux regarder les offres sans compte. Pour en créer un, il faut avoir 18 ans. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.",
+      "Tu peux regarder les offres sans compte. Pour acheter, il en faut un, et il faut avoir 18 ans. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.",
     ],
   },
 ];

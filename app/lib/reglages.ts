@@ -6,8 +6,8 @@ export type Decor = "confettis" | "fanions" | "guinguette" | "aucun";
 export const DECOR = "confettis" as Decor;
 
 // Le paiement dans l'appli.
-// false : le client paie sur place. true : le bouton Acheter revient (à la toute fin, avec Stripe).
-export const PAIEMENT_EN_LIGNE = false as boolean;
+// true : le client achète et paie en ligne, avec Stripe (fonctionnement normal). false : le bouton Acheter est caché.
+export const PAIEMENT_EN_LIGNE = true as boolean;
 
 // Le compte à rebours « plus que 11:42 » apparaît quand il reste moins de ce nombre de minutes.
 export const MINUTES_COMPTE_A_REBOURS = 60;

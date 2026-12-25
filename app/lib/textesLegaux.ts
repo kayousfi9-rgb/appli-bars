@@ -13,22 +13,22 @@ export const AIDE: SectionTexte[] = [
         etapes: [
           "Ouvre « En ce moment », la Carte ou la Liste pour voir les offres autour de toi.",
           "Touche un lieu pour voir l'offre, le prix, le temps restant et l'adresse.",
-          "Lance l'itinéraire et vas-y avant la fin de l'offre.",
-          "Sur place, montre l'offre et paie directement au lieu.",
+          "Achète l'offre et paie en ligne, en quelques secondes.",
+          "Au comptoir, présente ton QR code (Profil, puis Commandes) avant l'heure limite.",
         ],
       },
     ],
   },
   {
-    titre: "Est-ce que je peux payer dans l'appli ?",
+    titre: "Comment je paie ?",
     blocs: [
-      "Pas encore. Pour le moment, tu paies sur place. Quand le paiement en ligne ouvrira, tu recevras un QR code à présenter au lieu.",
+      "Tu paies uniquement en ligne, dans l'appli, avec Stripe. Tu reçois ensuite un QR code à présenter au lieu.",
     ],
   },
   {
     titre: "Dois-je créer un compte ?",
     blocs: [
-      "Tu peux regarder toutes les offres sans compte. Il en faut un pour garder des favoris et recevoir des alertes. Il est réservé aux personnes de 18 ans et plus.",
+      "Tu peux regarder toutes les offres sans compte. Il en faut un pour acheter, garder des favoris et recevoir des alertes. Il est réservé aux personnes de 18 ans et plus.",
     ],
   },
   {
@@ -149,18 +149,6 @@ export const CONDITIONS: SectionTexte[] = [
 
 export const VENTE: SectionTexte[] = [
   {
-    titre: "Tant que le paiement en ligne est fermé",
-    blocs: [
-      "Happyvo n'encaisse rien. L'appli affiche l'offre et tu achètes directement auprès de l'établissement, sur place, dans la limite du stock et avant l'heure de fin.",
-    ],
-  },
-  {
-    titre: "Quand le paiement en ligne sera ouvert",
-    blocs: [
-      "Les articles suivants s'appliqueront à chaque commande payée dans l'appli.",
-    ],
-  },
-  {
     titre: "Le vendeur",
     blocs: [
       "Le vendeur est l'établissement dont le nom et l'adresse figurent sur l'offre. Le contrat est conclu entre lui et toi. Happyvo fournit l'appli et organise le paiement avec son prestataire, Stripe.",
@@ -252,7 +240,7 @@ export const CONFIDENTIALITE: SectionTexte[] = [
           "Supabase héberge la base de données et gère la connexion.",
           "Vercel héberge l'appli et mesure l'audience sans cookie.",
           "Sentry reçoit les informations techniques en cas d'erreur.",
-          "Stripe traite les paiements quand ils sont ouverts. Happyvo ne voit jamais ton numéro de carte complet.",
+          "Stripe traite les paiements. Happyvo ne voit jamais ton numéro de carte complet.",
           "OpenStreetMap reçoit l'adresse internet de ton appareil pour afficher le fond de carte.",
         ],
       },
@@ -314,7 +302,7 @@ export const MENTIONS: SectionTexte[] = [
   {
     titre: "Paiement et médiation",
     blocs: [
-      `Quand il est ouvert, le paiement est traité par Stripe. Médiateur de la consommation : ${I.mediateur}.`,
+      `Le paiement est traité par Stripe. Médiateur de la consommation : ${I.mediateur}.`,
     ],
   },
   {

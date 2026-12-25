@@ -134,7 +134,7 @@ export default function PageProfil({ reglage, onReglage }: Props) {
       >
         <p className="text-lg" style={{ fontFamily: POLICE_RETRO }}>Bienvenue sur Happyvo</p>
         <p className="mt-2 text-sm" style={{ color: "var(--hv-texte-doux)" }}>
-          {"Tu peux regarder toutes les offres sans compte. Il en faut un pour garder tes favoris et recevoir des alertes."}
+          {"Tu peux regarder toutes les offres sans compte. Il en faut un pour acheter, garder tes favoris et recevoir des alertes."}
         </p>
         <div className="mt-4">
           <ConnexionClient />
