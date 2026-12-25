@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { signalerProbleme } from "../../../lib/alertes";
-import { commissionCentimes, stripe } from "../../../lib/stripe";
+import { commissionCentimes, comptePret, stripe } from "../../../lib/stripe";
 import { supabaseAdmin } from "../../../lib/supabaseAdmin";
 
 // Stripe appelle cette adresse quand un paiement est réussi. C'est le SEUL endroit qui crée une commande.
@@ -30,12 +30,15 @@ export async function POST(request: NextRequest) {
     const compte = evenement.data.object as Stripe.Account;
     await supabaseAdmin
       .from("bars")
-      .update({ stripe_onboarding_complete: Boolean(compte.charges_enabled && compte.details_submitted) })
+      .update({ stripe_onboarding_complete: comptePret(compte) })
       .eq("stripe_account_id", compte.id);
     return NextResponse.json({ recu: true });
   }
 
-  if (evenement.type !== "checkout.session.completed") return NextResponse.json({ recu: true });
+  // Le deuxième message sert aux moyens de paiement confirmés après coup (virement, prélèvement…)
+  if (evenement.type !== "checkout.session.completed" && evenement.type !== "checkout.session.async_payment_succeeded") {
+    return NextResponse.json({ recu: true });
+  }
 
   const session = evenement.data.object as Stripe.Checkout.Session;
   const { offre_id, client_id, bar_id } = session.metadata ?? {};
